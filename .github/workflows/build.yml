@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,7 +22,9 @@ jobs:
           gradle-version: 8.9
       - name: Build release APK (R8 + shrinkResources)
         run: gradle assembleRelease --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: DC-recorder-release
-          path: app/build/outputs/apk/release/*.apk
+      - name: Preparar APK
+        run: cp app/build/outputs/apk/release/*.apk DC-recorder.apk
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "v1.${{ github.run_number }}" DC-recorder.apk --title "DC recorder v1.${{ github.run_number }}" --notes "Build automático" --latest

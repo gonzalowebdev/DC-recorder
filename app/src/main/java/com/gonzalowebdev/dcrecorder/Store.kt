@@ -8,13 +8,16 @@ import java.util.UUID
 data class Track(
     val id: String = UUID.randomUUID().toString(),
     val title: String = "",
+    val album: String = "",
     val capo: String = "",
     val tempo: String = "",
     val chords: String = "",
     val lyrics: String = "",
     val notes: String = "",
     val createdAt: Long = System.currentTimeMillis(),
-    val durationMs: Long = 0L
+    val durationMs: Long = 0L,
+    val done: Boolean = false,
+    val deletedAt: Long = 0L
 )
 
 class Store(context: Context) {
@@ -37,16 +40,25 @@ class Store(context: Context) {
         audioFile(id).delete()
     }
 
+    /** Elimina para siempre lo que lleva más de 30 días en la papelera. */
+    fun purgeTrash() {
+        val limit = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000
+        loadAll().filter { it.deletedAt in 1..limit }.forEach { delete(it.id) }
+    }
+
     private fun toJson(t: Track) = JSONObject().apply {
-        put("id", t.id); put("title", t.title); put("capo", t.capo); put("tempo", t.tempo)
+        put("id", t.id); put("title", t.title); put("album", t.album)
+        put("capo", t.capo); put("tempo", t.tempo)
         put("chords", t.chords); put("lyrics", t.lyrics); put("notes", t.notes)
         put("createdAt", t.createdAt); put("durationMs", t.durationMs)
+        put("done", t.done); put("deletedAt", t.deletedAt)
     }
 
     private fun fromJson(o: JSONObject) = Track(
-        id = o.getString("id"), title = o.optString("title"), capo = o.optString("capo"),
-        tempo = o.optString("tempo"), chords = o.optString("chords"),
-        lyrics = o.optString("lyrics"), notes = o.optString("notes"),
-        createdAt = o.optLong("createdAt"), durationMs = o.optLong("durationMs")
+        id = o.getString("id"), title = o.optString("title"), album = o.optString("album"),
+        capo = o.optString("capo"), tempo = o.optString("tempo"),
+        chords = o.optString("chords"), lyrics = o.optString("lyrics"), notes = o.optString("notes"),
+        createdAt = o.optLong("createdAt"), durationMs = o.optLong("durationMs"),
+        done = o.optBoolean("done", false), deletedAt = o.optLong("deletedAt", 0L)
     )
 }
