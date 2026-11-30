@@ -177,7 +177,7 @@ object Player {
         positionMs = ms
     }
 
-    fun setSpeed(s: Float) {
+    fun changeSpeed(s: Float) {
         speed = s
         if (playing) applySpeed()
     }

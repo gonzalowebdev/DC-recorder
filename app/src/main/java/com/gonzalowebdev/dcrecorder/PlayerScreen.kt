@@ -44,7 +44,7 @@ fun SpeedChips() {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         SPEEDS.forEach { v ->
             FilterChip(
-                selected = Player.speed == v, onClick = { Player.setSpeed(v) },
+                selected = Player.speed == v, onClick = { Player.changeSpeed(v) },
                 label = { Text(if (v == 1f) "1×" else "${v}×") }, colors = chipColors
             )
         }
