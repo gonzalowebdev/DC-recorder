@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_record"
+        android:enabled="true"
+        android:icon="@drawable/ic_notification"
+        android:shortcutShortLabel="@string/shortcut_record">
+        <intent
+            android:action="com.gonzalowebdev.dcrecorder.QUICK_RECORD"
+            android:targetPackage="com.gonzalowebdev.dcrecorder"
+            android:targetClass="com.gonzalowebdev.dcrecorder.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -54,22 +54,59 @@ class WavRecorder(private val file: File) {
         return durationMs(file)
     }
 
-    private fun writeHeader(raf: RandomAccessFile) {
-        val dataLen = (raf.length() - HEADER).toInt()
-        val b = ByteBuffer.allocate(HEADER).order(ByteOrder.LITTLE_ENDIAN)
-        b.put("RIFF".toByteArray()); b.putInt(36 + dataLen)
-        b.put("WAVE".toByteArray()); b.put("fmt ".toByteArray())
-        b.putInt(16); b.putShort(1); b.putShort(1)
-        b.putInt(RATE); b.putInt(RATE * 2); b.putShort(2); b.putShort(16)
-        b.put("data".toByteArray()); b.putInt(dataLen)
-        raf.seek(0)
-        raf.write(b.array())
-    }
-
     companion object {
         const val RATE = 44100
         const val HEADER = 44
+
         fun durationMs(f: File): Long =
             if (f.exists() && f.length() > HEADER) (f.length() - HEADER) * 1000L / (RATE * 2) else 0L
+
+        fun writeHeader(raf: RandomAccessFile) {
+            val dataLen = (raf.length() - HEADER).toInt()
+            val b = ByteBuffer.allocate(HEADER).order(ByteOrder.LITTLE_ENDIAN)
+            b.put("RIFF".toByteArray()); b.putInt(36 + dataLen)
+            b.put("WAVE".toByteArray()); b.put("fmt ".toByteArray())
+            b.putInt(16); b.putShort(1); b.putShort(1)
+            b.putInt(RATE); b.putInt(RATE * 2); b.putShort(2); b.putShort(16)
+            b.put("data".toByteArray()); b.putInt(dataLen)
+            raf.seek(0)
+            raf.write(b.array())
+        }
+    }
+}
+
+fun writeWav(file: File, pcm: ByteArray) {
+    RandomAccessFile(file, "rw").use {
+        it.setLength(0)
+        it.write(ByteArray(WavRecorder.HEADER))
+        it.write(pcm)
+        WavRecorder.writeHeader(it)
+    }
+}
+
+/** Copia el tramo [startMs, endMs] de un WAV a un archivo nuevo (no modifica el original). */
+fun trimWav(src: File, dst: File, startMs: Long, endMs: Long) {
+    val total = (src.length() - WavRecorder.HEADER).coerceAtLeast(0)
+    var a = startMs * WavRecorder.RATE * 2 / 1000
+    var b = endMs * WavRecorder.RATE * 2 / 1000
+    a -= a % 2
+    b -= b % 2
+    a = a.coerceIn(0, total)
+    b = b.coerceIn(a, total)
+    RandomAccessFile(src, "r").use { inp ->
+        RandomAccessFile(dst, "rw").use { out ->
+            out.setLength(0)
+            out.write(ByteArray(WavRecorder.HEADER))
+            inp.seek(WavRecorder.HEADER + a)
+            val buf = ByteArray(65536)
+            var left = b - a
+            while (left > 0) {
+                val n = inp.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
+                if (n <= 0) break
+                out.write(buf, 0, n)
+                left -= n
+            }
+            WavRecorder.writeHeader(out)
+        }
     }
 }
