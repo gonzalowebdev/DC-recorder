@@ -21,7 +21,22 @@ jobs:
         with:
           gradle-version: 8.9
       - name: Build release APK (R8 + shrinkResources)
-        run: gradle assembleRelease --no-daemon
+        shell: bash
+        run: |
+          gradle assembleRelease --no-daemon 2>&1 | tee build.log
+          exit ${PIPESTATUS[0]}
+      - name: Guardar errores de compilación
+        if: failure()
+        shell: bash
+        run: |
+          grep -E "^e: |error:|What went wrong|Execution failed|AAPT|Unresolved|ERROR" build.log | head -80 > /tmp/errors.txt || true
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git switch --orphan build-logs
+          git rm -rf . -q || true
+          cp /tmp/errors.txt errors.txt
+          git add errors.txt
+          git commit -qm "errores de compilación"
+          git push -f origin build-logs
       - name: Preparar APK
         run: cp app/build/outputs/apk/release/*.apk DC-recorder.apk
       - name: Publicar release
