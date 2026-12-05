@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -78,7 +79,7 @@ fun SongsScreen(
     }
 
     Scaffold(
-        containerColor = Bg,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Column {
@@ -108,7 +109,7 @@ fun SongsScreen(
                     ) {
                         Image(painterResource(R.drawable.ic_logo), contentDescription = null, modifier = Modifier.size(32.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text("DC recorder", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                        Text("DC recorder", fontSize = 30.sp, fontFamily = Hand)
                         Spacer(Modifier.weight(1f))
                         IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                             Icon(Icons.Default.Search, contentDescription = "Buscar")
@@ -172,45 +173,32 @@ fun SongsScreen(
             LazyColumn(
                 Modifier.padding(pad),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                items(shown, key = { it.id }) { t ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg)
-                            .combinedClickable(
-                                onClick = { if (selecting) toggle(t.id) else onOpen(t) },
-                                onLongClick = { toggle(t.id) }
-                            ).padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CheckCircle(
-                            if (selecting) t.id in selected else t.done,
-                            { if (selecting) toggle(t.id) else lib.update(t.copy(done = !t.done)) }
-                        )
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                t.title.ifBlank { "Sin título" }, fontSize = 17.sp, fontWeight = FontWeight.Medium,
-                                color = if (t.done) Muted else MaterialTheme.colorScheme.onSurface
-                            )
-                            if (t.album.isNotBlank()) Text(t.album, fontSize = 12.sp, color = Gold)
-                            Spacer(Modifier.height(4.dp))
-                            val n = t.withAudio.size
-                            val meta = listOfNotNull(
-                                if (n > 0) "$n toma${if (n == 1) "" else "s"}" else null,
-                                if (t.totalMs > 0) fmtTime(t.totalMs) else null,
-                                t.capo.takeIf { it.isNotBlank() }?.let { "Capo $it" },
-                                t.tempo.takeIf { it.isNotBlank() }?.let { "$it bpm" },
-                                fmtDate(t.createdAt)
-                            ).joinToString("  ·  ")
-                            Text(meta, fontSize = 13.sp, color = Muted)
-                        }
-                        if (t.withAudio.isNotEmpty() && !selecting) {
-                            IconButton(onClick = { Player.playQueue(lib.forSong(t, true)) }) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir carpeta", tint = Gold)
+                itemsIndexed(shown, key = { _, t -> t.id }) { i, t ->
+                    val n = t.withAudio.size
+                    val meta = listOfNotNull(
+                        if (n > 0) "$n toma${if (n == 1) "" else "s"}" else null,
+                        if (t.totalMs > 0) fmtTime(t.totalMs) else null,
+                        t.capo.takeIf { it.isNotBlank() }?.let { "Capo $it" },
+                        t.tempo.takeIf { it.isNotBlank() }?.let { "$it bpm" },
+                        t.album.takeIf { it.isNotBlank() },
+                        fmtDate(t.createdAt)
+                    ).joinToString("  ·  ")
+                    CassetteSpine(
+                        title = t.title, meta = meta, tag = "%02d".format(i + 1),
+                        color = spineColor(t.id), done = t.done, selected = t.id in selected,
+                        onClick = { if (selecting) toggle(t.id) else onOpen(t) },
+                        onLongClick = { toggle(t.id) },
+                        onToggleDone = { if (selecting) toggle(t.id) else lib.update(t.copy(done = !t.done)) },
+                        trailing = {
+                            if (t.withAudio.isNotEmpty() && !selecting) {
+                                IconButton(onClick = { Player.playQueue(lib.forSong(t, true)) }) {
+                                    Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir carpeta", tint = Color.White)
+                                }
                             }
                         }
-                    }
+                    )
                 }
             }
         }

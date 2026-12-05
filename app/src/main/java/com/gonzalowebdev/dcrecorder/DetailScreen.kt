@@ -31,6 +31,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -218,6 +220,21 @@ fun DetailScreen(
         activeId = tk.id
     }
 
+    fun stepTake(d: Int) {
+        if (recording || counting || s.takes.isEmpty()) return
+        val i = s.takes.indexOfFirst { it.id == activeId }
+        activeId = s.takes[(i + d).coerceIn(0, s.takes.lastIndex)].id
+    }
+
+    fun pressStop() {
+        when {
+            recording -> stopRecording()
+            counting -> { counting = false; metronome.stop(); beat = -1 }
+            testing -> toggleTest()
+            Player.current?.songId == s.id -> Player.stopAll()
+        }
+    }
+
     fun leave(action: () -> Unit) {
         stopRecording()
         counting = false
@@ -316,36 +333,57 @@ fun DetailScreen(
         }
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            // ---- Grabación ----
+            // ---- Grabador ----
+            val playingActive = Player.current?.takeId == activeId && Player.playing
+            val lcdMs = when {
+                recording -> shownMs
+                Player.current?.takeId == activeId -> Player.positionMs.toLong()
+                else -> activeTake?.durationMs ?: 0L
+            }
+            val takeIdx = s.takes.indexOfFirst { it.id == activeId }
+            val tapeProgress = when {
+                Player.current?.takeId == activeId && Player.durationMs > 0 -> Player.positionMs.toFloat() / Player.durationMs
+                recording -> 0.5f
+                else -> 0f
+            }
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(CardBg).padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF2E2E33), Color(0xFF1B1B1E))))
+                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(20.dp)).padding(14.dp)
             ) {
-                Text(
-                    fmtTime(shownMs), fontSize = 44.sp, fontWeight = FontWeight.Light,
-                    color = if (recording) Rec else MaterialTheme.colorScheme.onSurface
+                CassetteView(
+                    title = s.title, spinning = recording || playingActive, progress = tapeProgress,
+                    accent = spineColor(s.id), modifier = Modifier.fillMaxWidth()
                 )
-                Text(
-                    activeTake?.let { "${it.name.ifBlank { "Toma" }}${if (it.kind.isNotBlank()) " · ${it.kind}" else ""}" } ?: "Sin toma activa",
-                    fontSize = 13.sp, color = Gold
+                Spacer(Modifier.height(12.dp))
+                LcdPanel(
+                    time = fmtTime(lcdMs),
+                    status = when { playingActive -> "PLAY"; counting -> "CUENTA"; else -> "STOP" },
+                    take = if (takeIdx >= 0) "TOMA ${takeIdx + 1}/${s.takes.size}" else "SIN TOMA",
+                    recording = recording, modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(Modifier.height(14.dp))
-                Box(
-                    Modifier.size(76.dp).clip(CircleShape).background(ChipBg).clickable { pressRecord() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (recording || counting) Box(Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(Rec))
-                    else Box(Modifier.size(32.dp).clip(CircleShape).background(Rec))
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DeviceKey(onClick = { stepTake(-1) }, enabled = !busy, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Filled.SkipPrevious, contentDescription = "Toma anterior", tint = Color.White)
+                    }
+                    DeviceKey(onClick = { pressRecord() }, active = recording || counting, tint = Color(0xFF7A2A2A), modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Filled.FiberManualRecord, contentDescription = "Grabar", tint = Color(0xFFFF5A4D))
+                    }
+                    DeviceKey(
+                        onClick = { activeTake?.let { playTake(it) } },
+                        enabled = (activeTake?.durationMs ?: 0L) > 0 && !busy, active = playingActive,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(if (playingActive) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = "Reproducir", tint = Color.White)
+                    }
+                    DeviceKey(onClick = { pressStop() }, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Filled.Stop, contentDescription = "Detener", tint = Color.White)
+                    }
+                    DeviceKey(onClick = { stepTake(1) }, enabled = !busy, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Filled.SkipNext, contentDescription = "Toma siguiente", tint = Color.White)
+                    }
                 }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    when {
-                        recording -> "Grabando… tocá para detener"
-                        counting -> "Cuenta previa… tocá para cancelar"
-                        (activeTake?.durationMs ?: 0L) > 0 -> "Tocá el círculo para seguir grabando esta toma"
-                        else -> "Tocá el círculo para grabar"
-                    }, fontSize = 13.sp, color = Muted
-                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { newTake() }, enabled = !busy) { Text("Nueva toma", color = if (busy) Muted else Gold) }
                     val others = s.takes.filter { it.durationMs > 0 && it.id != activeId }
@@ -366,6 +404,14 @@ fun DetailScreen(
                         }
                     }
                 }
+                Text(
+                    when {
+                        recording -> "Grabando… apretá STOP para detener"
+                        counting -> "Cuenta previa… apretá STOP para cancelar"
+                        (activeTake?.durationMs ?: 0L) > 0 -> "REC sigue grabando sobre esta toma"
+                        else -> "Apretá REC para grabar"
+                    }, fontSize = 12.sp, color = Muted
+                )
                 if (backingId != null) {
                     Text("Usá auriculares para que el acompañamiento no se grabe.", fontSize = 12.sp, color = Muted)
                 }
@@ -386,7 +432,7 @@ fun DetailScreen(
                     repeat(beats) { i ->
                         Box(
                             Modifier.padding(horizontal = 6.dp).size(22.dp).clip(CircleShape)
-                                .background(if (beat == i) (if (i == 0) Gold else Color.White) else ChipBg)
+                                .background(if (beat == i) (if (i == 0) Color(0xFFFF5A4D) else Color(0xFFFF9A90)) else Color(0xFF3A1D1D))
                         )
                     }
                 }
@@ -440,37 +486,42 @@ fun DetailScreen(
                     val size = if (file.exists()) file.length() else 0L
                     val isActive = tk.id == activeId
                     val playingThis = Player.current?.takeId == tk.id && Player.playing
+                    val rowShape = RoundedCornerShape(6.dp)
                     Row(
-                        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(CardBg)
-                            .border(BorderStroke(1.dp, if (isActive) Gold else Color.Transparent), RoundedCornerShape(14.dp))
+                        Modifier.fillMaxWidth().padding(bottom = 8.dp).shadow(3.dp, rowShape).clip(rowShape)
+                            .background(Brush.verticalGradient(listOf(Paper, PaperDark)))
+                            .border(BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) Gold else PaperEdge), rowShape)
                             .clickable { if (!busy) activeId = tk.id }
-                            .padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 0.dp),
+                            .padding(start = 10.dp, top = 6.dp, bottom = 6.dp, end = 0.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
-                            Modifier.size(40.dp).clip(CircleShape).background(ChipBg)
+                            Modifier.size(38.dp).clip(CircleShape).background(Ink)
                                 .clickable(enabled = tk.durationMs > 0) { playTake(tk) },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(if (playingThis) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = "Reproducir", tint = if (tk.durationMs > 0) Gold else Muted)
+                            Icon(
+                                if (playingThis) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = "Reproducir",
+                                tint = if (tk.durationMs > 0) Paper else InkSoft
+                            )
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 tk.name.ifBlank { "Toma" } + if (tk.kind.isNotBlank()) " · ${tk.kind}" else "",
-                                fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                fontFamily = Hand, fontSize = 22.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 if (tk.durationMs > 0) "${fmtDateTime(tk.createdAt)} · ${fmtTime(tk.durationMs)} · ${fmtSize(size)}"
                                 else "Vacía · ${fmtDateTime(tk.createdAt)}",
-                                fontSize = 12.sp, color = Muted
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 10.sp, color = InkSoft
                             )
                         }
                         IconButton(onClick = { s = s.copy(takes = s.takes.map { if (it.id == tk.id) it.copy(favorite = !it.favorite) else it.copy(favorite = false) }) }) {
-                            Icon(if (tk.favorite) Icons.Filled.Star else Icons.Filled.StarBorder, contentDescription = "Favorita", tint = if (tk.favorite) Gold else Muted)
+                            Icon(if (tk.favorite) Icons.Filled.Star else Icons.Filled.StarBorder, contentDescription = "Favorita", tint = if (tk.favorite) Gold else InkSoft)
                         }
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Más") }
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Más", tint = InkSoft) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(text = { Text("Renombrar") }, onClick = { menu = false; renameText = tk.name; renaming = tk })
                                 DropdownMenuItem(text = { Text("Tipo de toma") }, onClick = { menu = false; kindFor = tk })
@@ -504,7 +555,7 @@ fun DetailScreen(
                 Text(if (s.done) "Terminada" else "Marcar como terminada", color = if (s.done) Gold else MaterialTheme.colorScheme.onSurface)
             }
             Spacer(Modifier.height(16.dp))
-            Field("Título", s.title, { s = s.copy(title = it) })
+            Field("Título", s.title, { s = s.copy(title = it) }, hand = true)
             Spacer(Modifier.height(12.dp))
             Field("Álbum", s.album, { s = s.copy(album = it) })
             Spacer(Modifier.height(12.dp))

@@ -40,41 +40,39 @@ fun AlbumsScreen(lib: Library, onOpenSong: (Song) -> Unit) {
         } else {
             LazyColumn(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                items(groups, key = { it.first }) { (name, songs) ->
-                    val total = songs.sumOf { it.totalMs }
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg)) {
-                        Row(
-                            Modifier.fillMaxWidth().clickable { open = if (open == name) null else name }
-                                .padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(name, fontSize = 17.sp, fontWeight = FontWeight.Medium)
-                                Text(
-                                    "${songs.size} canción${if (songs.size == 1) "" else "es"} · ${fmtTime(total)}",
-                                    fontSize = 13.sp, color = Muted
-                                )
-                            }
-                            IconButton(onClick = { Player.playQueue(lib.forSongs(songs), 0, true) }) {
-                                Icon(Icons.Default.Shuffle, contentDescription = "Aleatorio", tint = Muted)
-                            }
-                            IconButton(onClick = { Player.playQueue(lib.forSongs(songs), 0, false) }) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir álbum", tint = Gold)
-                            }
-                        }
-                        if (open == name) {
-                            songs.forEach { s ->
-                                Row(
-                                    Modifier.fillMaxWidth().clickable { onOpenSong(s) }.padding(horizontal = 16.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(s.title.ifBlank { "Sin título" }, Modifier.weight(1f), fontSize = 15.sp)
-                                    Text(if (s.totalMs > 0) fmtTime(s.totalMs) else "—", fontSize = 13.sp, color = Muted)
+                itemsIndexed(groups, key = { _, g -> g.first }) { i, g ->
+                    val name = g.first
+                    val songs = g.second
+                    Column {
+                        CassetteSpine(
+                            title = name,
+                            meta = "${songs.size} canción${if (songs.size == 1) "" else "es"} · ${fmtTime(songs.sumOf { it.totalMs })}",
+                            tag = "%02d".format(i + 1), color = spineColor(name), done = false,
+                            selected = open == name, showSticker = false,
+                            onClick = { open = if (open == name) null else name },
+                            trailing = {
+                                IconButton(onClick = { Player.playQueue(lib.forSongs(songs), 0, true) }) {
+                                    Icon(Icons.Default.Shuffle, contentDescription = "Aleatorio", tint = Color(0xB3FFFFFF))
+                                }
+                                IconButton(onClick = { Player.playQueue(lib.forSongs(songs), 0, false) }) {
+                                    Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir álbum", tint = Color.White)
                                 }
                             }
-                            Spacer(Modifier.height(6.dp))
+                        )
+                        if (open == name) {
+                            Column(Modifier.padding(start = 24.dp, top = 4.dp, bottom = 4.dp)) {
+                                songs.forEach { sg ->
+                                    Row(
+                                        Modifier.fillMaxWidth().clickable { onOpenSong(sg) }.padding(vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(sg.title.ifBlank { "Sin título" }, Modifier.weight(1f), fontFamily = Hand, fontSize = 22.sp, color = Paper)
+                                        Text(if (sg.totalMs > 0) fmtTime(sg.totalMs) else "—", fontSize = 13.sp, color = Muted)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -90,7 +88,7 @@ fun PlaylistsScreen(lib: Library, onOpen: (Playlist) -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            TabHeader("Listas")
+            TabHeader("Mixtapes")
             if (lib.playlists.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("Creá una lista con el botón +", color = Muted)
@@ -98,26 +96,22 @@ fun PlaylistsScreen(lib: Library, onOpen: (Playlist) -> Unit) {
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    items(lib.playlists, key = { it.id }) { pl ->
+                    itemsIndexed(lib.playlists, key = { _, p -> p.id }) { i, pl ->
                         val queue = lib.forPlaylist(pl)
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg)
-                                .clickable { onOpen(pl) }.padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(pl.name, fontSize = 17.sp, fontWeight = FontWeight.Medium)
-                                Text(
-                                    "${queue.size} grabaci${if (queue.size == 1) "ón" else "ones"} · ${fmtTime(queue.sumOf { it.durationMs })}",
-                                    fontSize = 13.sp, color = Muted
-                                )
+                        CassetteSpine(
+                            title = pl.name,
+                            meta = "${queue.size} grabaci${if (queue.size == 1) "ón" else "ones"} · ${fmtTime(queue.sumOf { it.durationMs })}",
+                            tag = "%02d".format(i + 1), color = spineColor(pl.id), done = false,
+                            selected = false, showSticker = false,
+                            onClick = { onOpen(pl) },
+                            trailing = {
+                                IconButton(onClick = { Player.playQueue(queue) }) {
+                                    Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir lista", tint = Color.White)
+                                }
                             }
-                            IconButton(onClick = { Player.playQueue(queue) }) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir lista", tint = Gold)
-                            }
-                        }
+                        )
                     }
                 }
             }

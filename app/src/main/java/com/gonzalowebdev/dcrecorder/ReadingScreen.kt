@@ -45,7 +45,7 @@ fun ReadingScreen(song: Song, onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
             Text(
-                song.title.ifBlank { "Sin título" }, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                song.title.ifBlank { "Sin título" }, fontSize = 28.sp, fontFamily = Hand,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }

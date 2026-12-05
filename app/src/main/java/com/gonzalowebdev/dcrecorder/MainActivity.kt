@@ -4,7 +4,9 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +53,8 @@ class MainActivity : ComponentActivity() {
                     onSurface = Color(0xFFF2F2F3), outline = Color(0xFF3A3A40)
                 )
             ) {
-                Surface(Modifier.fillMaxSize(), color = Bg) {
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF242427), Color(0xFF111113))))) {
+                Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
                     val lib = remember { Library(store) }
                     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
                     var prev by remember { mutableStateOf<Screen>(Screen.Home) }
@@ -96,7 +99,7 @@ class MainActivity : ComponentActivity() {
                             }
                             MiniPlayer(onOpen = { openPlayer() })
                             NavigationBar(containerColor = CardBg) {
-                                listOf("♪" to "Canciones", "◉" to "Álbumes", "≡" to "Listas").forEachIndexed { i, (glyph, label) ->
+                                listOf("♪" to "Casetes", "◉" to "Álbumes", "≡" to "Mixtapes").forEachIndexed { i, (glyph, label) ->
                                     NavigationBarItem(
                                         selected = tab == i, onClick = { tab = i },
                                         icon = { Text(glyph) }, label = { Text(label) },
@@ -158,6 +161,7 @@ class MainActivity : ComponentActivity() {
                             PlaylistScreen(lib, s.id, onBack = { go(Screen.Home) })
                         }
                     }
+                }
                 }
             }
         }

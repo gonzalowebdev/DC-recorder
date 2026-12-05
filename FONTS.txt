@@ -1,0 +1,3 @@
+Fuentes incluidas (SIL Open Font License 1.1):
+- Caveat Brush (Impallari Type) - res/font/hand.ttf
+- VT323 (Peter Hull) - res/font/lcd.ttf

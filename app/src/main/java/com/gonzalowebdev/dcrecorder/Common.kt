@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -24,13 +25,23 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val Gold = Color(0xFFE8B96A)
-val Bg = Color(0xFF0E0E10)
-val CardBg = Color(0xFF18181B)
+val Gold = Color(0xFFEBA23C)
+val Bg = Color(0xFF141416)
+val CardBg = Color(0xFF1F1F23)
 val Rec = Color(0xFFE5484D)
 val Muted = Color(0xFF8A8A93)
-val ChipBg = Color(0xFF26262B)
+val ChipBg = Color(0xFF2A2A2F)
 val OnGold = Color(0xFF1A1405)
+
+// Papel de etiqueta de casete
+val Paper = Color(0xFFEDE6D3)
+val PaperDark = Color(0xFFDCD3BB)
+val PaperEdge = Color(0xFFC9BFA5)
+val Ink = Color(0xFF2B2622)
+val InkSoft = Color(0xFF6B6154)
+
+val Hand = FontFamily(Font(R.font.hand))
+val Lcd = FontFamily(Font(R.font.lcd))
 
 val ES: Locale = Locale.forLanguageTag("es-AR")
 
@@ -64,7 +75,7 @@ fun TabHeader(title: String, trailing: @Composable RowScope.() -> Unit = {}) {
         Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        Text(title, fontSize = 30.sp, fontFamily = Hand)
         Spacer(Modifier.weight(1f))
         trailing()
     }
@@ -73,17 +84,23 @@ fun TabHeader(title: String, trailing: @Composable RowScope.() -> Unit = {}) {
 @Composable
 fun Field(
     label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier,
-    number: Boolean = false, mono: Boolean = false, minLines: Int = 1
+    number: Boolean = false, mono: Boolean = false, minLines: Int = 1, hand: Boolean = false
 ) {
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) },
         modifier = modifier.fillMaxWidth(), minLines = minLines,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(6.dp),
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Number else KeyboardType.Text),
-        textStyle = TextStyle(fontSize = 16.sp, fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default),
+        textStyle = TextStyle(
+            fontSize = if (hand) 24.sp else 16.sp,
+            fontFamily = if (hand) Hand else if (mono) FontFamily.Monospace else FontFamily.Default,
+            color = Ink
+        ),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Gold, unfocusedBorderColor = Color(0xFF3A3A40),
-            focusedLabelColor = Gold, cursorColor = Gold
+            focusedContainerColor = Paper, unfocusedContainerColor = Paper,
+            focusedTextColor = Ink, unfocusedTextColor = Ink,
+            focusedBorderColor = Gold, unfocusedBorderColor = PaperEdge,
+            focusedLabelColor = InkSoft, unfocusedLabelColor = InkSoft, cursorColor = Ink
         )
     )
 }
