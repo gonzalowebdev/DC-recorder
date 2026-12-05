@@ -2,8 +2,14 @@
 
 package com.gonzalowebdev.dcrecorder
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,40 +22,95 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SPINE_COLORS = listOf(
-    Color(0xFF2B2B30), Color(0xFF7D2F2F), Color(0xFF9C5B20), Color(0xFF2F5C61),
-    Color(0xFF384B7E), Color(0xFF5F4569), Color(0xFF6F6B2F), Color(0xFF8A3B5A)
+val KeyInk = Color(0xFF26262B)
+
+private val TAB_COLORS = listOf(
+    Color(0xFFE3B341), Color(0xFFD6453D), Color(0xFF4A74C9), Color(0xFFE8742C),
+    Color(0xFF3FA7A0), Color(0xFFD9577E), Color(0xFF6FAF4F), Color(0xFF7A5AB8)
+)
+private val SPINES = listOf(
+    R.drawable.spine_0, R.drawable.spine_1, R.drawable.spine_2, R.drawable.spine_3,
+    R.drawable.spine_4, R.drawable.spine_5, R.drawable.spine_6, R.drawable.spine_7
 )
 
-fun spineColor(id: String): Color = SPINE_COLORS[(id.hashCode() and 0x7fffffff) % SPINE_COLORS.size]
+fun spineIndex(id: String): Int = (id.hashCode() and 0x7fffffff) % SPINES.size
+fun spineColor(id: String): Color = TAB_COLORS[spineIndex(id)]
+
+/** Fondo de aluminio cepillado para toda la app. */
+@Composable
+fun AppBackground() {
+    Box(Modifier.fillMaxSize()) {
+        Image(painterResource(R.drawable.metal_dark), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0x77000000)))))
+    }
+}
+
+/** Panel de metal con borde biselado. */
+@Composable
+fun MetalPanel(modifier: Modifier = Modifier, padding: Dp = 14.dp, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Box(modifier.shadow(10.dp, shape).clip(shape)) {
+        Image(painterResource(R.drawable.metal_dark), contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0x1CFFFFFF), Color(0x55000000)))))
+        Box(Modifier.matchParentSize().border(1.dp, Brush.verticalGradient(listOf(Color(0x77FFFFFF), Color(0x11FFFFFF))), shape))
+        Column(Modifier.padding(padding), content = content)
+    }
+}
+
+/** Cuerpo del grabador: LED, marca y rejilla del parlante. */
+@Composable
+fun RecorderPanel(recording: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    MetalPanel(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(11.dp).clip(CircleShape)
+                    .background(if (recording) Brush.radialGradient(listOf(Color(0xFFFF8A80), Color(0xFFFF2D20))) else Brush.radialGradient(listOf(Color(0xFF6A2420), Color(0xFF3A100D))))
+                    .border(1.dp, Color(0x99000000), CircleShape)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text("DC recorder", fontFamily = Lcd, fontSize = 20.sp, color = Color(0xFFD5D5DA))
+            Spacer(Modifier.weight(1f))
+            Text("MICRO CASSETTE", fontFamily = Lcd, fontSize = 15.sp, color = Color(0xFF9A9AA2))
+        }
+        Image(painterResource(R.drawable.grille), contentDescription = null, modifier = Modifier.fillMaxWidth().height(30.dp), contentScale = ContentScale.FillBounds)
+        Spacer(Modifier.height(10.dp))
+        content()
+    }
+}
+
+/** Hueco oscuro donde "entra" el casete. */
+@Composable
+fun Recess(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        modifier.clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(0xFF040405), Color(0xFF17171B))))
+            .border(1.5.dp, Brush.verticalGradient(listOf(Color(0xDD000000), Color(0x44FFFFFF))), shape)
+            .padding(10.dp)
+    ) { content() }
+}
 
 /** Ángulo que sigue girando mientras [spinning] sea verdadero y se queda quieto al parar. */
 @Composable
@@ -68,20 +129,7 @@ fun rememberReelAngle(spinning: Boolean): Float {
     return angle
 }
 
-private fun DrawScope.reel(center: Offset, hub: Float, wound: Float, angle: Float) {
-    drawCircle(Color(0xFF3B2F28), wound, center)
-    drawCircle(Color(0xFF4A3B32), wound, center, alpha = 0.5f, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f))
-    drawCircle(Color(0xFFE9E6DF), hub, center)
-    drawCircle(Color(0xFF232326), hub * 0.66f, center)
-    for (i in 0 until 6) {
-        rotate(angle + i * 60f, center) {
-            drawRect(Color(0xFFE9E6DF), Offset(center.x - hub * 0.09f, center.y - hub * 0.68f), Size(hub * 0.18f, hub * 0.26f))
-        }
-    }
-    drawCircle(Color(0xFF232326), hub * 0.24f, center)
-}
-
-/** Casete dibujado: etiqueta de papel con el nombre a mano, ventana con carretes que giran. */
+/** Casete: imagen realista con carretes que giran detrás de la ventana y el nombre a mano en la etiqueta. */
 @Composable
 fun CassetteView(
     title: String,
@@ -91,62 +139,40 @@ fun CassetteView(
     modifier: Modifier = Modifier
 ) {
     val angle = rememberReelAngle(spinning)
-    Box(modifier.aspectRatio(1.62f).shadow(8.dp, RoundedCornerShape(10.dp))) {
+    BoxWithConstraints(modifier.aspectRatio(1000f / 620f)) {
+        val w = maxWidth
+        val h = maxHeight
+        val p = progress.coerceIn(0f, 1f)
+        val reelD = w * 0.166f
         Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            drawRoundRect(
-                Brush.verticalGradient(listOf(Color(0xFF45454B), Color(0xFF242427))),
-                cornerRadius = CornerRadius(w * 0.03f)
-            )
-            // etiqueta
-            val lx = w * 0.06f; val ly = h * 0.08f; val lw = w * 0.88f; val lh = h * 0.52f
-            drawRoundRect(
-                Brush.verticalGradient(listOf(Paper, PaperDark), startY = ly, endY = ly + lh),
-                Offset(lx, ly), Size(lw, lh), CornerRadius(w * 0.012f)
-            )
-            drawRect(accent, Offset(lx, ly), Size(lw, lh * 0.13f))
-            drawRect(accent.copy(alpha = 0.55f), Offset(lx, ly + lh * 0.13f), Size(lw, lh * 0.03f))
-            // ventana
-            val wx = w * 0.26f; val wy = h * 0.31f; val ww = w * 0.48f; val wh = h * 0.27f
-            drawRoundRect(Color(0xFF0F0F11), Offset(wx, wy), Size(ww, wh), CornerRadius(wh * 0.3f))
-            val hub = wh * 0.22f
-            val maxWound = wh * 0.46f
-            val p = progress.coerceIn(0f, 1f)
-            val leftC = Offset(wx + ww * 0.24f, wy + wh / 2)
-            val rightC = Offset(wx + ww * 0.76f, wy + wh / 2)
-            clipRect(wx, wy, wx + ww, wy + wh) {
-                reel(leftC, hub, hub + (maxWound - hub) * (1f - p), angle)
-                reel(rightC, hub, hub + (maxWound - hub) * p, angle)
-            }
-            // cinta tensa
-            drawLine(Color(0xFF3B2F28), Offset(wx + ww * 0.34f, wy + wh * 0.98f), Offset(wx + ww * 0.66f, wy + wh * 0.98f), strokeWidth = 2f)
-            // base trapezoidal con agujeros
-            val base = Path().apply {
-                moveTo(w * 0.17f, h * 0.97f); lineTo(w * 0.83f, h * 0.97f)
-                lineTo(w * 0.75f, h * 0.68f); lineTo(w * 0.25f, h * 0.68f); close()
-            }
-            drawPath(base, Brush.verticalGradient(listOf(Color(0xFF1C1C1F), Color(0xFF111113)), startY = h * 0.68f, endY = h * 0.97f))
-            for (cx in listOf(0.36f, 0.64f)) {
-                drawCircle(Color(0xFF55555B), w * 0.026f, Offset(w * cx, h * 0.84f))
-                drawCircle(Color(0xFF0A0A0B), w * 0.018f, Offset(w * cx, h * 0.84f))
-            }
-            drawRect(Color(0xFF0A0A0B), Offset(w * 0.46f, h * 0.80f), Size(w * 0.08f, h * 0.06f))
-            // tornillos
-            for ((sx, sy) in listOf(0.035f to 0.05f, 0.965f to 0.05f, 0.035f to 0.95f, 0.965f to 0.95f)) {
-                drawCircle(Color(0xFF9A9AA0), w * 0.012f, Offset(w * sx, h * sy))
-                drawCircle(Color(0xFF3A3A3F), w * 0.012f, Offset(w * sx, h * sy), style = androidx.compose.ui.graphics.drawscope.Stroke(1f))
-            }
-        }
-        Column(Modifier.fillMaxSize()) {
-            Spacer(Modifier.weight(0.17f))
-            Box(Modifier.weight(0.15f).fillMaxWidth().padding(horizontal = 28.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    title.ifBlank { "Sin título" }, fontFamily = Hand, fontSize = 24.sp, color = Ink,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
+            val cw = size.width
+            val cy = size.height * (295f / 620f)
+            val minR = cw * 0.060f
+            val maxR = cw * 0.0865f
+            for ((cx, frac) in listOf(0.375f to (1f - p), 0.625f to p)) {
+                val r = minR + (maxR - minR) * frac
+                drawCircle(
+                    Brush.radialGradient(listOf(Color(0xFF5E4838), Color(0xFF2B2018)), center = Offset(cw * cx, cy), radius = r),
+                    r, Offset(cw * cx, cy)
                 )
             }
-            Spacer(Modifier.weight(0.68f))
+        }
+        for (cx in listOf(0.375f, 0.625f)) {
+            Image(
+                painterResource(R.drawable.reel_hub), contentDescription = null,
+                modifier = Modifier.size(reelD).offset(x = w * cx - reelD / 2, y = h * (295f / 620f) - reelD / 2).rotate(angle)
+            )
+        }
+        Image(painterResource(R.drawable.cassette_front), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+        Box(Modifier.offset(x = w * 0.062f, y = h * (56f / 620f)).size(width = w * 0.876f, height = h * (14f / 620f)).background(accent))
+        Box(
+            Modifier.offset(x = w * 0.14f, y = h * (110f / 620f)).size(width = w * 0.72f, height = h * (96f / 620f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                title.ifBlank { "Sin título" }, fontFamily = Hand, fontSize = 28.sp, color = Ink,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
+            )
         }
     }
 }
@@ -155,11 +181,13 @@ fun CassetteView(
 @Composable
 fun MiniReels(spinning: Boolean, modifier: Modifier = Modifier) {
     val angle = rememberReelAngle(spinning)
-    Canvas(modifier.size(width = 46.dp, height = 28.dp)) {
-        val r = size.height * 0.42f
-        drawRoundRect(Color(0xFF0F0F11), cornerRadius = CornerRadius(size.height * 0.3f))
-        reel(Offset(size.width * 0.28f, size.height / 2), r * 0.7f, r, angle)
-        reel(Offset(size.width * 0.72f, size.height / 2), r * 0.7f, r, angle)
+    Row(
+        modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF0C0C0E)).padding(horizontal = 6.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        repeat(2) {
+            Image(painterResource(R.drawable.reel_hub), contentDescription = null, modifier = Modifier.size(24.dp).rotate(angle))
+        }
     }
 }
 
@@ -171,61 +199,75 @@ fun LcdPanel(time: String, status: String, take: String, recording: Boolean, mod
         initialValue = 1f, targetValue = 0.15f,
         animationSpec = infiniteRepeatable(tween(550), RepeatMode.Reverse), label = "a"
     )
-    val lcdText = Color(0xFF9FE6A0)
-    Row(
-        modifier.clip(RoundedCornerShape(8.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFF1B261D), Color(0xFF111A13))))
-            .border(1.5.dp, Color(0xFF050706), RoundedCornerShape(8.dp))
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
+    val lcdText = Color(0xFF8FE39A)
+    val outer = RoundedCornerShape(10.dp)
+    Box(
+        modifier.clip(outer)
+            .background(Brush.verticalGradient(listOf(Color(0xFF050706), Color(0xFF2A2A2E))))
+            .padding(3.dp)
     ) {
-        Text(time, fontFamily = Lcd, fontSize = 44.sp, color = lcdText, modifier = Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                if (recording) "● REC" else status, fontFamily = Lcd, fontSize = 18.sp,
-                color = if (recording) Color(0xFFFF6A5F) else lcdText,
-                modifier = Modifier.alpha(if (recording) a else 1f)
-            )
-            Text(take, fontFamily = Lcd, fontSize = 18.sp, color = lcdText.copy(alpha = 0.75f))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF2B4030), Color(0xFF16241A))))
+                .drawWithContent {
+                    drawContent()
+                    var y = 0f
+                    while (y < size.height) {
+                        drawLine(Color(0x18000000), Offset(0f, y), Offset(size.width, y), 1f)
+                        y += 4f
+                    }
+                }
+                .padding(horizontal = 14.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(time, fontFamily = Lcd, fontSize = 46.sp, color = lcdText, modifier = Modifier.weight(1f))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    if (recording) "● REC" else status, fontFamily = Lcd, fontSize = 19.sp,
+                    color = if (recording) Color(0xFFFF7468) else lcdText,
+                    modifier = Modifier.alpha(if (recording) a else 1f)
+                )
+                Text(take, fontFamily = Lcd, fontSize = 19.sp, color = lcdText.copy(alpha = 0.75f))
+            }
         }
     }
 }
 
-/** Tecla física: se hunde al apretarla. */
+/** Tecla de metal: cambia a la imagen "hundida" al apretarla. */
 @Composable
 fun DeviceKey(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     active: Boolean = false,
     enabled: Boolean = true,
-    tint: Color = Color(0xFF4A4A50),
+    tint: Color = Color.Unspecified,
+    dark: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val down = pressed || active
-    val shape = RoundedCornerShape(10.dp)
-    val top = if (active) lerp(tint, Color.White, 0.10f) else lerp(tint, Color.White, 0.20f)
-    val bottom = if (active) lerp(tint, Color.Black, 0.10f) else tint
+    val res = if (dark) (if (down) R.drawable.keyd_down else R.drawable.keyd_up)
+    else (if (down) R.drawable.key_down else R.drawable.key_up)
     Box(
-        modifier.height(54.dp).offset(y = if (down) 2.dp else 0.dp)
-            .shadow(if (down) 1.dp else 6.dp, shape)
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(top, bottom)))
-            .border(1.dp, Color(0x40FFFFFF), shape)
-            .alpha(if (enabled) 1f else 0.45f)
+        modifier.height(60.dp).alpha(if (enabled) 1f else 0.5f)
             .clickable(interactionSource = src, indication = null, enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { content() }
+    ) {
+        Image(painterResource(res), contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
+        Box(Modifier.offset(y = if (down) 3.dp else (-2).dp)) {
+            CompositionLocalProvider(LocalContentColor provides KeyInk) { content() }
+        }
+    }
 }
 
-/** Lomo de casete apilable con el nombre escrito a mano en la etiqueta. */
+/** Lomo de casete apilable: etiqueta de papel con el nombre a mano entre dos pestañas de color. */
 @Composable
 fun CassetteSpine(
     title: String,
     meta: String,
     tag: String,
-    color: Color,
+    variant: Int,
     done: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
@@ -234,40 +276,42 @@ fun CassetteSpine(
     showSticker: Boolean = true,
     trailing: @Composable RowScope.() -> Unit = {}
 ) {
-    val shape = RoundedCornerShape(8.dp)
-    Row(
-        Modifier.fillMaxWidth().height(68.dp)
-            .shadow(5.dp, shape)
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(lerp(color, Color.White, 0.14f), color, lerp(color, Color.Black, 0.35f))))
-            .border(if (selected) 2.dp else 1.dp, if (selected) Gold else Color(0x33FFFFFF), shape)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(start = 6.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            tag, color = Color(0xB3FFFFFF), fontFamily = Lcd, fontSize = 18.sp,
-            textAlign = TextAlign.Center, modifier = Modifier.width(28.dp)
-        )
-        Box(
-            Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(4.dp))
-                .background(Brush.verticalGradient(listOf(Paper, PaperDark)))
-        ) {
-            Box(Modifier.fillMaxWidth().height(4.dp).background(lerp(color, Color.White, 0.25f)))
-            Column(Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 40.dp, top = 3.dp)) {
-                Text(title.ifBlank { "Sin título" }, fontFamily = Hand, fontSize = 24.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(meta, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            if (showSticker) Box(
-                Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(26.dp).clip(CircleShape)
-                    .background(if (done) Gold else Color.Transparent)
-                    .border(1.5.dp, if (done) Gold else PaperEdge, CircleShape)
-                    .then(if (onToggleDone != null) Modifier.clickable(onClick = onToggleDone) else Modifier),
-                contentAlignment = Alignment.Center
-            ) {
-                if (done) Icon(Icons.Default.Check, contentDescription = "Terminada", tint = OnGold, modifier = Modifier.size(16.dp))
-            }
+    Box(Modifier.fillMaxWidth().aspectRatio(1080f / 204f).combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
+        Image(painterResource(SPINES[variant % SPINES.size]), contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
+        if (selected) {
+            Box(Modifier.matchParentSize().padding(bottom = 7.dp).border(2.5.dp, Gold, RoundedCornerShape(12.dp)))
         }
-        trailing()
+        Row(Modifier.fillMaxSize().padding(bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(0.026f))
+            Box(Modifier.weight(0.131f), contentAlignment = Alignment.Center) {
+                Text(tag, fontFamily = Lcd, fontSize = 22.sp, color = Color(0xFF1E1A14))
+            }
+            Spacer(Modifier.weight(0.017f))
+            Box(Modifier.weight(0.672f).fillMaxHeight().padding(vertical = 5.dp)) {
+                Column(Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 34.dp)) {
+                    Text(
+                        title.ifBlank { "Sin título" }, fontFamily = Hand, fontSize = 25.sp, lineHeight = 25.sp,
+                        color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    Text(meta, fontFamily = FontFamily.Monospace, fontSize = 9.sp, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (showSticker) {
+                    Box(
+                        Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).size(24.dp).clip(CircleShape)
+                            .background(if (done) Gold else Color.Transparent)
+                            .border(1.5.dp, if (done) Gold else PaperEdge, CircleShape)
+                            .then(if (onToggleDone != null) Modifier.clickable(onClick = onToggleDone) else Modifier),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (done) Icon(Icons.Default.Check, contentDescription = "Terminada", tint = OnGold, modifier = Modifier.size(15.dp))
+                    }
+                }
+            }
+            Spacer(Modifier.weight(0.017f))
+            Row(Modifier.weight(0.111f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                trailing()
+            }
+            Spacer(Modifier.weight(0.026f))
+        }
     }
 }

@@ -49,20 +49,20 @@ fun AlbumsScreen(lib: Library, onOpenSong: (Song) -> Unit) {
                         CassetteSpine(
                             title = name,
                             meta = "${songs.size} canción${if (songs.size == 1) "" else "es"} · ${fmtTime(songs.sumOf { it.totalMs })}",
-                            tag = "%02d".format(i + 1), color = spineColor(name), done = false,
+                            tag = "%02d".format(i + 1), variant = spineIndex(name), done = false,
                             selected = open == name, showSticker = false,
                             onClick = { open = if (open == name) null else name },
                             trailing = {
-                                IconButton(onClick = { Player.playQueue(lib.forSongs(songs), 0, true) }) {
-                                    Icon(Icons.Default.Shuffle, contentDescription = "Aleatorio", tint = Color(0xB3FFFFFF))
-                                }
                                 IconButton(onClick = { Player.playQueue(lib.forSongs(songs), 0, false) }) {
-                                    Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir álbum", tint = Color.White)
+                                    Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir álbum", tint = Ink)
                                 }
                             }
                         )
                         if (open == name) {
                             Column(Modifier.padding(start = 24.dp, top = 4.dp, bottom = 4.dp)) {
+                                TextButton(onClick = { Player.playQueue(lib.forSongs(songs), 0, true) }) {
+                                    Text("Reproducir aleatorio", color = Gold)
+                                }
                                 songs.forEach { sg ->
                                     Row(
                                         Modifier.fillMaxWidth().clickable { onOpenSong(sg) }.padding(vertical = 6.dp),
@@ -103,12 +103,12 @@ fun PlaylistsScreen(lib: Library, onOpen: (Playlist) -> Unit) {
                         CassetteSpine(
                             title = pl.name,
                             meta = "${queue.size} grabaci${if (queue.size == 1) "ón" else "ones"} · ${fmtTime(queue.sumOf { it.durationMs })}",
-                            tag = "%02d".format(i + 1), color = spineColor(pl.id), done = false,
+                            tag = "%02d".format(i + 1), variant = spineIndex(pl.id), done = false,
                             selected = false, showSticker = false,
                             onClick = { onOpen(pl) },
                             trailing = {
                                 IconButton(onClick = { Player.playQueue(queue) }) {
-                                    Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir lista", tint = Color.White)
+                                    Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir lista", tint = Ink)
                                 }
                             }
                         )

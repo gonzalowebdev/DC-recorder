@@ -53,7 +53,8 @@ class MainActivity : ComponentActivity() {
                     onSurface = Color(0xFFF2F2F3), outline = Color(0xFF3A3A40)
                 )
             ) {
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF242427), Color(0xFF111113))))) {
+                Box(Modifier.fillMaxSize()) {
+                AppBackground()
                 Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
                     val lib = remember { Library(store) }
                     var screen by remember { mutableStateOf<Screen>(Screen.Home) }

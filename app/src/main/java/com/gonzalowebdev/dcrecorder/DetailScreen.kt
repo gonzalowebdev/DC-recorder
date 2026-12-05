@@ -346,15 +346,13 @@ fun DetailScreen(
                 recording -> 0.5f
                 else -> 0f
             }
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xFF2E2E33), Color(0xFF1B1B1E))))
-                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(20.dp)).padding(14.dp)
-            ) {
-                CassetteView(
-                    title = s.title, spinning = recording || playingActive, progress = tapeProgress,
-                    accent = spineColor(s.id), modifier = Modifier.fillMaxWidth()
-                )
+            RecorderPanel(recording = recording) {
+                Recess(Modifier.fillMaxWidth()) {
+                    CassetteView(
+                        title = s.title, spinning = recording || playingActive, progress = tapeProgress,
+                        accent = spineColor(s.id), modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 Spacer(Modifier.height(12.dp))
                 LcdPanel(
                     time = fmtTime(lcdMs),
@@ -365,23 +363,23 @@ fun DetailScreen(
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DeviceKey(onClick = { stepTake(-1) }, enabled = !busy, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.SkipPrevious, contentDescription = "Toma anterior", tint = Color.White)
+                        Icon(Icons.Filled.SkipPrevious, contentDescription = "Toma anterior", tint = KeyInk)
                     }
                     DeviceKey(onClick = { pressRecord() }, active = recording || counting, tint = Color(0xFF7A2A2A), modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.FiberManualRecord, contentDescription = "Grabar", tint = Color(0xFFFF5A4D))
+                        Icon(Icons.Filled.FiberManualRecord, contentDescription = "Grabar", tint = Color(0xFFC62828))
                     }
                     DeviceKey(
                         onClick = { activeTake?.let { playTake(it) } },
                         enabled = (activeTake?.durationMs ?: 0L) > 0 && !busy, active = playingActive,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(if (playingActive) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = "Reproducir", tint = Color.White)
+                        Icon(if (playingActive) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = "Reproducir", tint = KeyInk)
                     }
                     DeviceKey(onClick = { pressStop() }, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.Stop, contentDescription = "Detener", tint = Color.White)
+                        Icon(Icons.Filled.Stop, contentDescription = "Detener", tint = KeyInk)
                     }
                     DeviceKey(onClick = { stepTake(1) }, enabled = !busy, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.SkipNext, contentDescription = "Toma siguiente", tint = Color.White)
+                        Icon(Icons.Filled.SkipNext, contentDescription = "Toma siguiente", tint = KeyInk)
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -419,7 +417,7 @@ fun DetailScreen(
 
             // ---- Metrónomo ----
             Spacer(Modifier.height(12.dp))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(CardBg).padding(16.dp)) {
+            MetalPanel(Modifier.fillMaxWidth(), 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Metrónomo · $bpm bpm", fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                     TextButton(onClick = { toggleTest() }, enabled = !busy) {
@@ -575,7 +573,7 @@ fun DetailScreen(
             Field("Anotaciones", s.notes, { s = s.copy(notes = it) }, minLines = 3)
 
             Spacer(Modifier.height(20.dp))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg).padding(16.dp)) {
+            MetalPanel(Modifier.fillMaxWidth(), 16.dp) {
                 Text("Información", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Gold)
                 Spacer(Modifier.height(8.dp))
                 val created = Date(s.createdAt)

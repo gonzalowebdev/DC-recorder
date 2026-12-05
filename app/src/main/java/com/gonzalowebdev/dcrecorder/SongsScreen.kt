@@ -187,14 +187,14 @@ fun SongsScreen(
                     ).joinToString("  ·  ")
                     CassetteSpine(
                         title = t.title, meta = meta, tag = "%02d".format(i + 1),
-                        color = spineColor(t.id), done = t.done, selected = t.id in selected,
+                        variant = spineIndex(t.id), done = t.done, selected = t.id in selected,
                         onClick = { if (selecting) toggle(t.id) else onOpen(t) },
                         onLongClick = { toggle(t.id) },
                         onToggleDone = { if (selecting) toggle(t.id) else lib.update(t.copy(done = !t.done)) },
                         trailing = {
                             if (t.withAudio.isNotEmpty() && !selecting) {
                                 IconButton(onClick = { Player.playQueue(lib.forSong(t, true)) }) {
-                                    Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir carpeta", tint = Color.White)
+                                    Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir carpeta", tint = Ink)
                                 }
                             }
                         }

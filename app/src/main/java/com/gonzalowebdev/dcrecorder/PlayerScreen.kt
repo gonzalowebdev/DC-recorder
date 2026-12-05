@@ -93,16 +93,14 @@ fun PlayerScreen(onBack: () -> Unit) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No hay nada en reproducción", color = Muted) }
             return
         }
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(20.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFF2E2E33), Color(0xFF1B1B1E))))
-                .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(20.dp)).padding(14.dp)
-        ) {
-            CassetteView(
-                title = cur.title, spinning = Player.playing,
-                progress = if (Player.durationMs > 0) Player.positionMs.toFloat() / Player.durationMs else 0f,
-                accent = spineColor(cur.songId), modifier = Modifier.fillMaxWidth()
-            )
+        RecorderPanel(recording = false) {
+            Recess(Modifier.fillMaxWidth()) {
+                CassetteView(
+                    title = cur.title, spinning = Player.playing,
+                    progress = if (Player.durationMs > 0) Player.positionMs.toFloat() / Player.durationMs else 0f,
+                    accent = spineColor(cur.songId), modifier = Modifier.fillMaxWidth()
+                )
+            }
             Text(
                 cur.subtitle, fontSize = 12.sp, color = Muted, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)
@@ -114,19 +112,19 @@ fun PlayerScreen(onBack: () -> Unit) {
             SeekBar(Modifier.fillMaxWidth())
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DeviceKey(onClick = { Player.toggleShuffle() }, active = Player.shuffle, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.Shuffle, contentDescription = "Aleatorio", tint = if (Player.shuffle) Gold else Color.White)
+                    Icon(Icons.Filled.Shuffle, contentDescription = "Aleatorio", tint = if (Player.shuffle) Color(0xFFB45F00) else KeyInk)
                 }
                 DeviceKey(onClick = { Player.prev() }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.SkipPrevious, contentDescription = "Anterior", tint = Color.White)
+                    Icon(Icons.Filled.SkipPrevious, contentDescription = "Anterior", tint = KeyInk)
                 }
-                DeviceKey(onClick = { Player.togglePlay() }, active = Player.playing, modifier = Modifier.weight(1.4f)) {
-                    Icon(if (Player.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = "Reproducir/pausar", tint = Color.White)
+                DeviceKey(onClick = { Player.togglePlay() }, active = Player.playing, modifier = Modifier.weight(1f)) {
+                    Icon(if (Player.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = "Reproducir/pausar", tint = KeyInk)
                 }
                 DeviceKey(onClick = { Player.next() }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.SkipNext, contentDescription = "Siguiente", tint = Color.White)
+                    Icon(Icons.Filled.SkipNext, contentDescription = "Siguiente", tint = KeyInk)
                 }
                 DeviceKey(onClick = { Player.cycleRepeat() }, active = Player.repeat != 0, modifier = Modifier.weight(1f)) {
-                    Icon(if (Player.repeat == 2) Icons.Filled.RepeatOne else Icons.Filled.Repeat, contentDescription = "Repetir", tint = if (Player.repeat == 0) Color.White else Gold)
+                    Icon(if (Player.repeat == 2) Icons.Filled.RepeatOne else Icons.Filled.Repeat, contentDescription = "Repetir", tint = if (Player.repeat == 0) KeyInk else Color(0xFFB45F00))
                 }
             }
             Spacer(Modifier.height(8.dp))
