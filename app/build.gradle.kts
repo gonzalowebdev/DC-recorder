@@ -11,15 +11,23 @@ android {
         applicationId = "com.gonzalowebdev.dcrecorder"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.3.1"
+    }
+    signingConfigs {
+        create("dc") {
+            storeFile = file("dc-release.jks")
+            storePassword = "7d34aba0cf8f3d808fcf405f"
+            keyAlias = "dcrecorder"
+            keyPassword = "7d34aba0cf8f3d808fcf405f"
+        }
     }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("dc")
         }
     }
     compileOptions {
