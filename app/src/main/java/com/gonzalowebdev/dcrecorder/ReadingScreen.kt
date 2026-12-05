@@ -1,13 +1,12 @@
 package com.gonzalowebdev.dcrecorder
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -43,9 +42,9 @@ fun ReadingScreen(song: Song, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Volver") }
             Text(
-                song.title.ifBlank { "Sin título" }, fontSize = 28.sp, fontFamily = Hand,
+                song.title.ifBlank { "Sin título" }, fontSize = 21.sp, fontFamily = Hand,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
@@ -73,7 +72,7 @@ fun ReadingScreen(song: Song, onBack: () -> Unit) {
             }
             Spacer(Modifier.height(200.dp))
         }
-        Column(Modifier.fillMaxWidth().background(CardBg).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        MetalPanel(Modifier.fillMaxWidth(), 12.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Tamaño", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = { size = (size - 2f).coerceAtLeast(12f) }) { Text("A−", color = Gold) }
@@ -89,15 +88,14 @@ fun ReadingScreen(song: Song, onBack: () -> Unit) {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Desplazamiento automático", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                Switch(
-                    checked = auto, onCheckedChange = { auto = it },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Gold, checkedThumbColor = OnGold)
+                SlideSwitch(
+                    checked = auto, onCheckedChange = { auto = it }
                 )
             }
             if (auto) {
                 Slider(
                     value = speed, onValueChange = { speed = it }, valueRange = 0.2f..3f,
-                    colors = SliderDefaults.colors(thumbColor = Gold, activeTrackColor = Gold, inactiveTrackColor = ChipBg)
+                    colors = SliderDefaults.colors(thumbColor = Cream, activeTrackColor = Gold, inactiveTrackColor = ChipBg)
                 )
             }
         }

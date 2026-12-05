@@ -3,6 +3,7 @@
 package com.gonzalowebdev.dcrecorder
 
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -19,10 +20,9 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -40,23 +40,23 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 val KeyInk = Color(0xFF26262B)
 
-private val TAB_COLORS = listOf(
-    Color(0xFFE3B341), Color(0xFFD6453D), Color(0xFF4A74C9), Color(0xFFE8742C),
-    Color(0xFF3FA7A0), Color(0xFFD9577E), Color(0xFF6FAF4F), Color(0xFF7A5AB8)
-)
+private val TAB_COLORS = listOf(Orange, RedP, Teal)
+/** Color de tinta que se lee bien sobre la pestaña de cada lomo. */
+private val TAB_INK = listOf(Teal900, Teal900, Cream, Cream, Cream, Teal900, Teal900, Teal900)
 private val SPINES = listOf(
     R.drawable.spine_0, R.drawable.spine_1, R.drawable.spine_2, R.drawable.spine_3,
     R.drawable.spine_4, R.drawable.spine_5, R.drawable.spine_6, R.drawable.spine_7
 )
 
 fun spineIndex(id: String): Int = (id.hashCode() and 0x7fffffff) % SPINES.size
-fun spineColor(id: String): Color = TAB_COLORS[spineIndex(id)]
+fun spineColor(id: String): Color = TAB_COLORS[spineIndex(id) % TAB_COLORS.size]
 
 /** Fondo de aluminio cepillado para toda la app. */
 @Composable
@@ -94,9 +94,118 @@ fun RecorderPanel(recording: Boolean, content: @Composable ColumnScope.() -> Uni
             Spacer(Modifier.weight(1f))
             Text("MICRO CASSETTE", fontFamily = Lcd, fontSize = 15.sp, color = Color(0xFF9A9AA2))
         }
-        Image(painterResource(R.drawable.grille), contentDescription = null, modifier = Modifier.fillMaxWidth().height(30.dp), contentScale = ContentScale.FillBounds)
+        SpeakerGrille(Modifier.fillMaxWidth().height(30.dp))
         Spacer(Modifier.height(10.dp))
         content()
+    }
+}
+
+/** Rejilla del parlante: puntos en panal sobre una chapa hundida. */
+@Composable
+fun SpeakerGrille(modifier: Modifier = Modifier) {
+    Canvas(modifier.clip(RoundedCornerShape(8.dp))) {
+        drawRect(Brush.verticalGradient(listOf(Color(0xFF0A1517), Color(0xFF16292C))))
+        val gap = 8.dp.toPx()
+        val r = 2.1.dp.toPx()
+        var row = 0
+        var y = gap * 0.75f
+        while (y < size.height) {
+            var x = gap * 0.7f + if (row % 2 == 1) gap / 2 else 0f
+            while (x < size.width - gap * 0.4f) {
+                drawCircle(Color(0x33FFFFFF), r + 0.8f, Offset(x, y + 1.2f))
+                drawCircle(Color(0xFF020708), r, Offset(x, y))
+                x += gap
+            }
+            y += gap * 0.9f
+            row++
+        }
+    }
+}
+
+/** Barra de metal (barra inferior y mini reproductor). */
+@Composable
+fun MetalBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Box(modifier.shadow(12.dp)) {
+        Image(painterResource(R.drawable.metal_dark), contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x33000000), Color(0x77000000)))))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x66FFFFFF)))
+        Column(content = content)
+    }
+}
+
+class NavItem(val icon: Int, val label: String)
+
+/** Barra inferior: tres teclas de función que se hunden. */
+@Composable
+fun SkeuoNavBar(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit) {
+    MetalBar(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items.forEachIndexed { i, it ->
+                val sel = i == selected
+                DeviceKey(onClick = { onSelect(i) }, active = sel, kind = "dark", modifier = Modifier.weight(1f)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(painterResource(it.icon), contentDescription = it.label, tint = if (sel) Orange else Cream, modifier = Modifier.size(22.dp))
+                        Text(it.label, fontFamily = Hand, fontSize = 11.sp, color = if (sel) Orange else Cream)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Botón-interruptor chico (reemplaza a los chips). */
+@Composable
+fun ToggleKey(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(8.dp)
+    val bg = if (selected) Brush.verticalGradient(listOf(Color(0xFFD9772F), Orange))
+    else Brush.verticalGradient(listOf(Color(0xFF3C7482), Teal))
+    Box(
+        modifier.height(34.dp).shadow(if (selected) 0.dp else 3.dp, shape).clip(shape).background(bg)
+            .border(1.dp, if (selected) Color(0x66000000) else Color(0x55FFFFFF), shape)
+            .clickable(onClick = onClick).padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        CompositionLocalProvider(LocalContentColor provides (if (selected) Teal900 else Cream)) {
+            ProvideTextStyle(androidx.compose.ui.text.TextStyle(fontFamily = Hand, fontSize = 13.sp)) { label() }
+        }
+    }
+}
+
+/** Interruptor deslizante con perilla. */
+@Composable
+fun SlideSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val track = RoundedCornerShape(14.dp)
+    val x by animateDpAsState(if (checked) 24.dp else 0.dp, label = "sw")
+    Box(
+        Modifier.size(width = 54.dp, height = 30.dp).clip(track)
+            .background(Brush.verticalGradient(listOf(Color(0xFF081213), Color(0xFF1F4045))))
+            .border(1.dp, Color(0x55FFFFFF), track)
+            .clickable { onCheckedChange(!checked) }.padding(3.dp)
+    ) {
+        Box(
+            Modifier.offset(x = x).size(24.dp).shadow(3.dp, CircleShape).clip(CircleShape)
+                .background(Brush.verticalGradient(if (checked) listOf(Color(0xFFFFC49A), Orange) else listOf(Cream, Color(0xFFCDBD93))))
+                .border(1.dp, Color(0x66000000), CircleShape)
+        )
+    }
+}
+
+/** Botón redondo grande (reemplaza al FAB). */
+@Composable
+fun RoundKey(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    Box(
+        modifier.size(62.dp).shadow(if (pressed) 2.dp else 10.dp, CircleShape).clip(CircleShape)
+            .background(Brush.radialGradient(listOf(Color(0xFFFFC9A0), Orange, Color(0xFFD8742C))))
+            .border(2.dp, Brush.verticalGradient(listOf(Color(0xAAFFFFFF), Color(0x66000000))), CircleShape)
+            .clickable(interactionSource = src, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        CompositionLocalProvider(LocalContentColor provides Teal900) { content() }
     }
 }
 
@@ -170,7 +279,7 @@ fun CassetteView(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                title.ifBlank { "Sin título" }, fontFamily = Hand, fontSize = 28.sp, color = Ink,
+                title.ifBlank { "Sin título" }, fontFamily = Hand, fontSize = 21.sp, color = Ink,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
             )
         }
@@ -199,7 +308,7 @@ fun LcdPanel(time: String, status: String, take: String, recording: Boolean, mod
         initialValue = 1f, targetValue = 0.15f,
         animationSpec = infiniteRepeatable(tween(550), RepeatMode.Reverse), label = "a"
     )
-    val lcdText = Color(0xFF8FE39A)
+    val lcdText = Orange
     val outer = RoundedCornerShape(10.dp)
     Box(
         modifier.clip(outer)
@@ -208,7 +317,7 @@ fun LcdPanel(time: String, status: String, take: String, recording: Boolean, mod
     ) {
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFF2B4030), Color(0xFF16241A))))
+                .background(Brush.verticalGradient(listOf(Color(0xFF14292C), Color(0xFF0B1A1C))))
                 .drawWithContent {
                     drawContent()
                     var y = 0f
@@ -224,7 +333,7 @@ fun LcdPanel(time: String, status: String, take: String, recording: Boolean, mod
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     if (recording) "● REC" else status, fontFamily = Lcd, fontSize = 19.sp,
-                    color = if (recording) Color(0xFFFF7468) else lcdText,
+                    color = if (recording) Color(0xFFFF6E6A) else lcdText,
                     modifier = Modifier.alpha(if (recording) a else 1f)
                 )
                 Text(take, fontFamily = Lcd, fontSize = 19.sp, color = lcdText.copy(alpha = 0.75f))
@@ -233,7 +342,7 @@ fun LcdPanel(time: String, status: String, take: String, recording: Boolean, mod
     }
 }
 
-/** Tecla de metal: cambia a la imagen "hundida" al apretarla. */
+/** Tecla: cambia a la imagen "hundida" al apretarla. kind = cream | red | dark. */
 @Composable
 fun DeviceKey(
     onClick: () -> Unit,
@@ -241,14 +350,17 @@ fun DeviceKey(
     active: Boolean = false,
     enabled: Boolean = true,
     tint: Color = Color.Unspecified,
-    dark: Boolean = false,
+    kind: String = "cream",
     content: @Composable () -> Unit
 ) {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val down = pressed || active
-    val res = if (dark) (if (down) R.drawable.keyd_down else R.drawable.keyd_up)
-    else (if (down) R.drawable.key_down else R.drawable.key_up)
+    val res = when (kind) {
+        "dark" -> if (down) R.drawable.keyd_down else R.drawable.keyd_up
+        "red" -> if (down) R.drawable.keyr_down else R.drawable.keyr_up
+        else -> if (down) R.drawable.key_down else R.drawable.key_up
+    }
     Box(
         modifier.height(60.dp).alpha(if (enabled) 1f else 0.5f)
             .clickable(interactionSource = src, indication = null, enabled = enabled, onClick = onClick),
@@ -256,7 +368,7 @@ fun DeviceKey(
     ) {
         Image(painterResource(res), contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
         Box(Modifier.offset(y = if (down) 3.dp else (-2).dp)) {
-            CompositionLocalProvider(LocalContentColor provides KeyInk) { content() }
+            CompositionLocalProvider(LocalContentColor provides (if (kind == "cream") KeyInk else Cream)) { content() }
         }
     }
 }
@@ -284,13 +396,13 @@ fun CassetteSpine(
         Row(Modifier.fillMaxSize().padding(bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.weight(0.026f))
             Box(Modifier.weight(0.131f), contentAlignment = Alignment.Center) {
-                Text(tag, fontFamily = Lcd, fontSize = 22.sp, color = Color(0xFF1E1A14))
+                Text(tag, fontFamily = Lcd, fontSize = 22.sp, color = TAB_INK[variant % TAB_INK.size])
             }
             Spacer(Modifier.weight(0.017f))
             Box(Modifier.weight(0.672f).fillMaxHeight().padding(vertical = 5.dp)) {
                 Column(Modifier.align(Alignment.CenterStart).padding(start = 10.dp, end = 34.dp)) {
                     Text(
-                        title.ifBlank { "Sin título" }, fontFamily = Hand, fontSize = 25.sp, lineHeight = 25.sp,
+                        title.ifBlank { "Sin título" }, fontFamily = Hand, fontSize = 18.sp, lineHeight = 22.sp,
                         color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                     Text(meta, fontFamily = FontFamily.Monospace, fontSize = 9.sp, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -303,13 +415,13 @@ fun CassetteSpine(
                             .then(if (onToggleDone != null) Modifier.clickable(onClick = onToggleDone) else Modifier),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (done) Icon(Icons.Default.Check, contentDescription = "Terminada", tint = OnGold, modifier = Modifier.size(15.dp))
+                        if (done) Icon(painterResource(R.drawable.ic_check), contentDescription = "Terminada", tint = OnGold, modifier = Modifier.size(15.dp))
                     }
                 }
             }
             Spacer(Modifier.weight(0.017f))
             Row(Modifier.weight(0.111f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                trailing()
+                CompositionLocalProvider(LocalContentColor provides TAB_INK[variant % TAB_INK.size]) { trailing() }
             }
             Spacer(Modifier.weight(0.026f))
         }

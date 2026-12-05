@@ -3,6 +3,7 @@
 package com.gonzalowebdev.dcrecorder
 
 import android.Manifest
+import androidx.compose.ui.res.painterResource
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -23,9 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -101,8 +99,6 @@ fun DetailScreen(
     var deleteFor by remember { mutableStateOf<Take?>(null) }
     var playlistFor by remember { mutableStateOf<Take?>(null) }
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
-
-    val chipColors = FilterChipDefaults.filterChipColors(selectedContainerColor = Gold, selectedLabelColor = OnGold)
     val activeTake = s.takes.firstOrNull { it.id == activeId }
 
     fun persist(final: Boolean) {
@@ -310,12 +306,12 @@ fun DetailScreen(
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { leave(onBack) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+            IconButton(onClick = { leave(onBack) }) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Volver") }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { leave(onReading) }) { Text("Leer", color = Gold) }
-            IconButton(onClick = { leave(onInspiration) }) { Icon(Icons.Default.Star, contentDescription = "Inspiración", tint = Gold) }
+            IconButton(onClick = { leave(onInspiration) }) { Icon(painterResource(R.drawable.ic_star), contentDescription = "Inspiración", tint = Gold) }
             Box {
-                IconButton(onClick = { shareMenu = true }) { Icon(Icons.Default.Share, contentDescription = "Compartir") }
+                IconButton(onClick = { shareMenu = true }) { Icon(painterResource(R.drawable.ic_share), contentDescription = "Compartir") }
                 DropdownMenu(expanded = shareMenu, onDismissRequest = { shareMenu = false }) {
                     DropdownMenuItem(text = { Text("Compartir letra y acordes") }, onClick = {
                         shareMenu = false
@@ -329,7 +325,7 @@ fun DetailScreen(
                 s = s.copy(deletedAt = System.currentTimeMillis())
                 store.save(s.copy(takes = s.takes.filter { it.durationMs > 0 }))
                 onBack()
-            }) { Icon(Icons.Default.Delete, contentDescription = "Mover a la papelera", tint = Muted) }
+            }) { Icon(painterResource(R.drawable.ic_trash), contentDescription = "Mover a la papelera", tint = Muted) }
         }
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -363,23 +359,23 @@ fun DetailScreen(
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DeviceKey(onClick = { stepTake(-1) }, enabled = !busy, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.SkipPrevious, contentDescription = "Toma anterior", tint = KeyInk)
+                        Icon(painterResource(R.drawable.ic_prev), contentDescription = "Toma anterior", tint = KeyInk)
                     }
-                    DeviceKey(onClick = { pressRecord() }, active = recording || counting, tint = Color(0xFF7A2A2A), modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.FiberManualRecord, contentDescription = "Grabar", tint = Color(0xFFC62828))
+                    DeviceKey(onClick = { pressRecord() }, active = recording || counting, kind = "red", modifier = Modifier.weight(1f)) {
+                        Icon(painterResource(R.drawable.ic_record), contentDescription = "Grabar", tint = Cream)
                     }
                     DeviceKey(
                         onClick = { activeTake?.let { playTake(it) } },
                         enabled = (activeTake?.durationMs ?: 0L) > 0 && !busy, active = playingActive,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(if (playingActive) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = "Reproducir", tint = KeyInk)
+                        Icon(if (playingActive) painterResource(R.drawable.ic_pause) else painterResource(R.drawable.ic_play), contentDescription = "Reproducir", tint = KeyInk)
                     }
                     DeviceKey(onClick = { pressStop() }, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.Stop, contentDescription = "Detener", tint = KeyInk)
+                        Icon(painterResource(R.drawable.ic_stop), contentDescription = "Detener", tint = KeyInk)
                     }
                     DeviceKey(onClick = { stepTake(1) }, enabled = !busy, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.SkipNext, contentDescription = "Toma siguiente", tint = KeyInk)
+                        Icon(painterResource(R.drawable.ic_next), contentDescription = "Toma siguiente", tint = KeyInk)
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -437,23 +433,21 @@ fun DetailScreen(
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Usar al grabar", fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    Switch(checked = metroOn, onCheckedChange = { metroOn = it },
-                        colors = SwitchDefaults.colors(checkedTrackColor = Gold, checkedThumbColor = OnGold))
+                    SlideSwitch(checked = metroOn, onCheckedChange = { metroOn = it })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Cuenta previa", fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    Switch(checked = countIn, onCheckedChange = { countIn = it },
-                        colors = SwitchDefaults.colors(checkedTrackColor = Gold, checkedThumbColor = OnGold))
+                    SlideSwitch(checked = countIn, onCheckedChange = { countIn = it })
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Visual", "Sonido", "Ambos").forEachIndexed { i, label ->
-                        FilterChip(selected = mode == i, onClick = { mode = i }, label = { Text(label) }, colors = chipColors)
+                        ToggleKey(selected = mode == i, onClick = { mode = i }, label = { Text(label) })
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Tiempos", fontSize = 13.sp, color = Muted)
                     listOf(2, 3, 4, 6).forEach { n ->
-                        FilterChip(selected = beats == n, onClick = { beats = n }, label = { Text("$n") }, colors = chipColors)
+                        ToggleKey(selected = beats == n, onClick = { beats = n }, label = { Text("$n") })
                     }
                 }
                 if (mode != 0 && !hasPhones) {
@@ -499,7 +493,7 @@ fun DetailScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                if (playingThis) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = "Reproducir",
+                                if (playingThis) painterResource(R.drawable.ic_pause) else painterResource(R.drawable.ic_play), contentDescription = "Reproducir",
                                 tint = if (tk.durationMs > 0) Paper else InkSoft
                             )
                         }
@@ -507,7 +501,7 @@ fun DetailScreen(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 tk.name.ifBlank { "Toma" } + if (tk.kind.isNotBlank()) " · ${tk.kind}" else "",
-                                fontFamily = Hand, fontSize = 22.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                fontFamily = Hand, fontSize = 16.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 if (tk.durationMs > 0) "${fmtDateTime(tk.createdAt)} · ${fmtTime(tk.durationMs)} · ${fmtSize(size)}"
@@ -516,10 +510,10 @@ fun DetailScreen(
                             )
                         }
                         IconButton(onClick = { s = s.copy(takes = s.takes.map { if (it.id == tk.id) it.copy(favorite = !it.favorite) else it.copy(favorite = false) }) }) {
-                            Icon(if (tk.favorite) Icons.Filled.Star else Icons.Filled.StarBorder, contentDescription = "Favorita", tint = if (tk.favorite) Gold else InkSoft)
+                            Icon(if (tk.favorite) painterResource(R.drawable.ic_star) else painterResource(R.drawable.ic_star_outline), contentDescription = "Favorita", tint = if (tk.favorite) Gold else InkSoft)
                         }
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Más", tint = InkSoft) }
+                            IconButton(onClick = { menu = true }) { Icon(painterResource(R.drawable.ic_more), contentDescription = "Más", tint = InkSoft) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(text = { Text("Renombrar") }, onClick = { menu = false; renameText = tk.name; renaming = tk })
                                 DropdownMenuItem(text = { Text("Tipo de toma") }, onClick = { menu = false; kindFor = tk })
@@ -536,7 +530,7 @@ fun DetailScreen(
                 }
             }
             if (Player.current?.songId == s.id) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardBg).padding(12.dp)) {
+                MetalPanel(Modifier.fillMaxWidth(), 12.dp) {
                     SeekBar(Modifier.fillMaxWidth())
                     SpeedChips()
                 }
@@ -636,7 +630,7 @@ fun DetailScreen(
                     Text("Desde ${fmtTime(range.start.toLong())} hasta ${fmtTime(range.endInclusive.toLong())}")
                     RangeSlider(
                         value = range, onValueChange = { range = it }, valueRange = 0f..tk.durationMs.toFloat(),
-                        colors = SliderDefaults.colors(thumbColor = Gold, activeTrackColor = Gold, inactiveTrackColor = ChipBg)
+                        colors = SliderDefaults.colors(thumbColor = Cream, activeTrackColor = Gold, inactiveTrackColor = ChipBg)
                     )
                     Text("Se crea una toma nueva; la original no se modifica.", fontSize = 12.sp, color = Muted)
                 }

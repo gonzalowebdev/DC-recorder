@@ -15,15 +15,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -64,7 +61,6 @@ fun SongsScreen(
             (sel == null || t.album.trim() == sel) &&
             (q.isEmpty() || listOf(t.title, t.album, t.chords, t.lyrics, t.notes).any { it.contains(q, ignoreCase = true) })
     }
-    val chipColors = FilterChipDefaults.filterChipColors(selectedContainerColor = Gold, selectedLabelColor = OnGold)
     val chosen = tracks.filter { it.id in selected }
 
     fun toggle(id: String) { selected = if (id in selected) selected - id else selected + id }
@@ -88,19 +84,19 @@ fun SongsScreen(
                         Modifier.fillMaxWidth().statusBarsPadding().padding(start = 8.dp, end = 8.dp, top = 14.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Default.Close, contentDescription = "Cancelar") }
+                        IconButton(onClick = { selected = emptySet() }) { Icon(painterResource(R.drawable.ic_close), contentDescription = "Cancelar") }
                         Text("${selected.size} seleccionada${if (selected.size == 1) "" else "s"}", fontSize = 18.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.weight(1f))
                         IconButton(onClick = { Player.playQueue(lib.forSongs(chosen)); selected = emptySet() }) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir", tint = Gold)
+                            Icon(painterResource(R.drawable.ic_play), contentDescription = "Reproducir", tint = Gold)
                         }
                         IconButton(onClick = { pickFor = lib.plItems(chosen) }) {
-                            Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = "Agregar a lista")
+                            Icon(painterResource(R.drawable.ic_playlist_add), contentDescription = "Agregar a lista")
                         }
                         IconButton(onClick = {
                             chosen.forEach { lib.update(it.copy(deletedAt = System.currentTimeMillis())) }
                             selected = emptySet()
-                        }) { Icon(Icons.Default.Delete, contentDescription = "Mover a la papelera") }
+                        }) { Icon(painterResource(R.drawable.ic_trash), contentDescription = "Mover a la papelera") }
                     }
                 } else {
                     Row(
@@ -109,15 +105,15 @@ fun SongsScreen(
                     ) {
                         Image(painterResource(R.drawable.ic_logo), contentDescription = null, modifier = Modifier.size(32.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text("DC recorder", fontSize = 30.sp, fontFamily = Hand)
+                        Text("DC recorder", fontSize = 22.sp, fontFamily = Hand)
                         Spacer(Modifier.weight(1f))
                         IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
-                            Icon(Icons.Default.Search, contentDescription = "Buscar")
+                            Icon(painterResource(R.drawable.ic_search), contentDescription = "Buscar")
                         }
-                        IconButton(onClick = onInspiration) { Icon(Icons.Default.Star, contentDescription = "Inspiración", tint = Gold) }
-                        IconButton(onClick = onTrash) { Icon(Icons.Default.Delete, contentDescription = "Papelera") }
+                        IconButton(onClick = onInspiration) { Icon(painterResource(R.drawable.ic_star), contentDescription = "Inspiración", tint = Gold) }
+                        IconButton(onClick = onTrash) { Icon(painterResource(R.drawable.ic_trash), contentDescription = "Papelera") }
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Más") }
+                            IconButton(onClick = { menu = true }) { Icon(painterResource(R.drawable.ic_more), contentDescription = "Más") }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(text = { Text("Respaldo de todo (ZIP)") }, onClick = { menu = false; backup() })
                             }
@@ -131,13 +127,16 @@ fun SongsScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Gold, unfocusedBorderColor = Color(0xFF3A3A40), cursorColor = Gold
+                            focusedContainerColor = Paper, unfocusedContainerColor = Paper,
+                            focusedTextColor = Ink, unfocusedTextColor = Ink,
+                            focusedBorderColor = Gold, unfocusedBorderColor = PaperEdge, cursorColor = Ink,
+                            focusedPlaceholderColor = InkSoft, unfocusedPlaceholderColor = InkSoft
                         )
                     )
                 }
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Todas", "En progreso", "Terminadas").forEachIndexed { i, label ->
-                        FilterChip(selected = status == i, onClick = { status = i }, label = { Text(label) }, colors = chipColors)
+                        ToggleKey(selected = status == i, onClick = { status = i }, label = { Text(label) })
                     }
                 }
                 if (albums.isNotEmpty()) {
@@ -148,9 +147,9 @@ fun SongsScreen(
                     ) {
                         item { Text("Álbum:", color = Muted, fontSize = 13.sp) }
                         items(albums) { a ->
-                            FilterChip(
+                            ToggleKey(
                                 selected = sel == a, onClick = { album = if (sel == a) null else a },
-                                label = { Text(a) }, colors = chipColors
+                                label = { Text(a) }
                             )
                         }
                     }
@@ -159,8 +158,8 @@ fun SongsScreen(
         },
         floatingActionButton = {
             if (!selecting) {
-                FloatingActionButton(onClick = onNew, containerColor = Gold, contentColor = OnGold) {
-                    Icon(Icons.Default.Add, contentDescription = "Nueva canción")
+                RoundKey(onClick = onNew) {
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = "Nueva canción")
                 }
             }
         }
@@ -194,7 +193,7 @@ fun SongsScreen(
                         trailing = {
                             if (t.withAudio.isNotEmpty() && !selecting) {
                                 IconButton(onClick = { Player.playQueue(lib.forSong(t, true)) }) {
-                                    Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir carpeta", tint = Ink)
+                                    Icon(painterResource(R.drawable.ic_play), contentDescription = "Reproducir carpeta", tint = LocalContentColor.current)
                                 }
                             }
                         }
@@ -222,7 +221,7 @@ fun TrashScreen(
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Volver") }
             Text("Papelera", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             if (items.isNotEmpty()) {
@@ -244,21 +243,22 @@ fun TrashScreen(
                 items(items, key = { it.id }) { t ->
                     val daysLeft = (30 - (System.currentTimeMillis() - t.deletedAt) / 86_400_000L).coerceAtLeast(0)
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardBg)
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                            .background(Brush.verticalGradient(listOf(Paper, PaperDark)))
                             .padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(t.title.ifBlank { "Sin título" }, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                            Text("Se elimina en $daysLeft días", fontSize = 12.sp, color = Muted)
+                            Text(t.title.ifBlank { "Sin título" }, fontSize = 12.sp, fontFamily = Hand, color = Ink)
+                            Text("Se elimina en $daysLeft días", fontSize = 12.sp, color = InkSoft)
                         }
                         IconButton(onClick = { onRestore(t) }) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Restaurar", tint = Gold)
+                            Icon(painterResource(R.drawable.ic_restore), contentDescription = "Restaurar", tint = Teal)
                         }
                         IconButton(onClick = {
                             confirm = "¿Eliminar \"${t.title.ifBlank { "Sin título" }}\" para siempre?" to { onDeleteForever(t) }
                         }) {
-                            Icon(Icons.Default.Close, contentDescription = "Eliminar para siempre", tint = Rec)
+                            Icon(painterResource(R.drawable.ic_close), contentDescription = "Eliminar para siempre", tint = Rec)
                         }
                     }
                 }

@@ -48,9 +48,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    primary = Gold, onPrimary = OnGold,
-                    background = Bg, surface = CardBg, onBackground = Color(0xFFF2F2F3),
-                    onSurface = Color(0xFFF2F2F3), outline = Color(0xFF3A3A40)
+                    primary = Orange, onPrimary = OnGold, secondary = Teal, onSecondary = Cream,
+                    background = Bg, onBackground = Cream, surface = Teal900, onSurface = Cream,
+                    onSurfaceVariant = Muted, surfaceVariant = CardBg,
+                    outline = Color(0xFF4C7A82), outlineVariant = Color(0xFF2B5057),
+                    surfaceContainerLowest = Teal900, surfaceContainerLow = CardBg, surfaceContainer = CardBg,
+                    surfaceContainerHigh = Color(0xFF214A51), surfaceContainerHighest = Color(0xFF265A63),
+                    error = RedP
                 )
             ) {
                 Box(Modifier.fillMaxSize()) {
@@ -99,18 +103,14 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             MiniPlayer(onOpen = { openPlayer() })
-                            NavigationBar(containerColor = CardBg) {
-                                listOf("♪" to "Casetes", "◉" to "Álbumes", "≡" to "Mixtapes").forEachIndexed { i, (glyph, label) ->
-                                    NavigationBarItem(
-                                        selected = tab == i, onClick = { tab = i },
-                                        icon = { Text(glyph) }, label = { Text(label) },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = OnGold, selectedTextColor = Gold, indicatorColor = Gold,
-                                            unselectedIconColor = Muted, unselectedTextColor = Muted
-                                        )
-                                    )
-                                }
-                            }
+                            SkeuoNavBar(
+                                items = listOf(
+                                    NavItem(R.drawable.ic_nav_cassette, "Casetes"),
+                                    NavItem(R.drawable.ic_nav_album, "Álbumes"),
+                                    NavItem(R.drawable.ic_nav_mixtape, "Mixtapes")
+                                ),
+                                selected = tab, onSelect = { tab = it }
+                            )
                         }
                         is Screen.Detail -> key(s.id) {
                             val song = resolve(s.id)

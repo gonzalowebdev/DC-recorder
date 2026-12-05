@@ -1,13 +1,12 @@
 package com.gonzalowebdev.dcrecorder
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,20 +24,27 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val Gold = Color(0xFFEBA23C)
-val Bg = Color(0xFF141416)
-val CardBg = Color(0xFF1F1F23)
-val Rec = Color(0xFFE5484D)
-val Muted = Color(0xFF8A8A93)
-val ChipBg = Color(0xFF2A2A2F)
-val OnGold = Color(0xFF1A1405)
+// Paleta "Retro Clash"
+val Teal900 = Color(0xFF1A3437)
+val Teal = Color(0xFF255D6B)
+val RedP = Color(0xFFC93C41)
+val Orange = Color(0xFFF69550)
+val Cream = Color(0xFFFBF0D6)
+
+val Gold = Orange
+val Bg = Teal900
+val CardBg = Color(0xFF1F4045)
+val Rec = RedP
+val Muted = Color(0xFF9DB3AE)
+val ChipBg = Color(0xFF2B5057)
+val OnGold = Color(0xFF2A1608)
 
 // Papel de etiqueta de casete
-val Paper = Color(0xFFEDE6D3)
-val PaperDark = Color(0xFFDCD3BB)
-val PaperEdge = Color(0xFFC9BFA5)
-val Ink = Color(0xFF2B2622)
-val InkSoft = Color(0xFF6B6154)
+val Paper = Cream
+val PaperDark = Color(0xFFEBDDB8)
+val PaperEdge = Color(0xFFCDBE96)
+val Ink = Teal900
+val InkSoft = Color(0xFF4C6A6E)
 
 val Hand = FontFamily(Font(R.font.hand))
 val Lcd = FontFamily(Font(R.font.lcd))
@@ -65,7 +71,7 @@ fun CheckCircle(checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modi
         modifier.size(28.dp).clip(CircleShape).background(if (checked) Gold else ChipBg).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        if (checked) Icon(Icons.Default.Check, contentDescription = "Marcado", tint = OnGold, modifier = Modifier.size(18.dp))
+        if (checked) Icon(painterResource(R.drawable.ic_check), contentDescription = "Marcado", tint = OnGold, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -75,7 +81,7 @@ fun TabHeader(title: String, trailing: @Composable RowScope.() -> Unit = {}) {
         Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, fontSize = 30.sp, fontFamily = Hand)
+        Text(title, fontSize = 24.sp, fontFamily = Hand)
         Spacer(Modifier.weight(1f))
         trailing()
     }
@@ -92,7 +98,7 @@ fun Field(
         shape = RoundedCornerShape(6.dp),
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Number else KeyboardType.Text),
         textStyle = TextStyle(
-            fontSize = if (hand) 24.sp else 16.sp,
+            fontSize = if (hand) 19.sp else 16.sp,
             fontFamily = if (hand) Hand else if (mono) FontFamily.Monospace else FontFamily.Default,
             color = Ink
         ),

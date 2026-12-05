@@ -3,6 +3,7 @@
 package com.gonzalowebdev.dcrecorder
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -10,14 +11,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,7 +53,7 @@ fun AlbumsScreen(lib: Library, onOpenSong: (Song) -> Unit) {
                             onClick = { open = if (open == name) null else name },
                             trailing = {
                                 IconButton(onClick = { Player.playQueue(lib.forSongs(songs), 0, false) }) {
-                                    Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir álbum", tint = Ink)
+                                    Icon(painterResource(R.drawable.ic_play), contentDescription = "Reproducir álbum", tint = LocalContentColor.current)
                                 }
                             }
                         )
@@ -68,7 +67,7 @@ fun AlbumsScreen(lib: Library, onOpenSong: (Song) -> Unit) {
                                         Modifier.fillMaxWidth().clickable { onOpenSong(sg) }.padding(vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(sg.title.ifBlank { "Sin título" }, Modifier.weight(1f), fontFamily = Hand, fontSize = 22.sp, color = Paper)
+                                        Text(sg.title.ifBlank { "Sin título" }, Modifier.weight(1f), fontFamily = Hand, fontSize = 16.sp, color = Paper)
                                         Text(if (sg.totalMs > 0) fmtTime(sg.totalMs) else "—", fontSize = 13.sp, color = Muted)
                                     }
                                 }
@@ -108,7 +107,7 @@ fun PlaylistsScreen(lib: Library, onOpen: (Playlist) -> Unit) {
                             onClick = { onOpen(pl) },
                             trailing = {
                                 IconButton(onClick = { Player.playQueue(queue) }) {
-                                    Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir lista", tint = Ink)
+                                    Icon(painterResource(R.drawable.ic_play), contentDescription = "Reproducir lista", tint = LocalContentColor.current)
                                 }
                             }
                         )
@@ -116,10 +115,10 @@ fun PlaylistsScreen(lib: Library, onOpen: (Playlist) -> Unit) {
                 }
             }
         }
-        FloatingActionButton(
-            onClick = { name = ""; creating = true }, containerColor = Gold, contentColor = OnGold,
+        RoundKey(
+            onClick = { name = ""; creating = true },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-        ) { Icon(Icons.Default.Add, contentDescription = "Nueva lista") }
+        ) { Icon(painterResource(R.drawable.ic_add), contentDescription = "Nueva lista") }
     }
 
     if (creating) {
@@ -152,18 +151,25 @@ fun PlaylistScreen(lib: Library, id: String, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Volver") }
             Text(pl.name, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            IconButton(onClick = { rename = pl.name; renaming = true }) { Icon(Icons.Default.Edit, contentDescription = "Renombrar") }
-            IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, contentDescription = "Eliminar lista", tint = Muted) }
+            IconButton(onClick = { rename = pl.name; renaming = true }) { Icon(painterResource(R.drawable.ic_edit), contentDescription = "Renombrar") }
+            IconButton(onClick = { confirmDelete = true }) { Icon(painterResource(R.drawable.ic_trash), contentDescription = "Eliminar lista", tint = Muted) }
         }
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = { Player.playQueue(queue) },
-                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
-            ) { Icon(Icons.Default.PlayArrow, contentDescription = null); Spacer(Modifier.width(4.dp)); Text("Reproducir") }
-            OutlinedButton(onClick = { Player.playQueue(queue, 0, true) }) {
-                Icon(Icons.Default.Shuffle, contentDescription = null); Spacer(Modifier.width(4.dp)); Text("Aleatorio")
+            DeviceKey(onClick = { Player.playQueue(queue) }, kind = "red", modifier = Modifier.width(150.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_play), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Reproducir", fontFamily = Hand, fontSize = 11.sp)
+                }
+            }
+            DeviceKey(onClick = { Player.playQueue(queue, 0, true) }, modifier = Modifier.width(150.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_shuffle), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Aleatorio", fontFamily = Hand, fontSize = 11.sp)
+                }
             }
         }
         if (pl.items.isEmpty()) {
@@ -175,7 +181,8 @@ fun PlaylistScreen(lib: Library, id: String, onBack: () -> Unit) {
                 itemsIndexed(pl.items) { i, pi ->
                     val q = queue.firstOrNull { it.takeId == pi.takeId }
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardBg)
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                            .background(Brush.verticalGradient(listOf(Paper, PaperDark)))
                             .clickable {
                                 val idx = queue.indexOfFirst { it.takeId == pi.takeId }
                                 if (idx >= 0) Player.playQueue(queue, idx)
@@ -183,14 +190,14 @@ fun PlaylistScreen(lib: Library, id: String, onBack: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(q?.title ?: "Grabación no disponible", fontSize = 15.sp, color = if (q == null) Muted else Color.Unspecified)
-                            if (q != null) Text("${q.subtitle} · ${fmtTime(q.durationMs)}", fontSize = 12.sp, color = Muted)
+                            Text(q?.title ?: "Grabación no disponible", fontSize = 12.sp, fontFamily = Hand, color = if (q == null) InkSoft else Ink)
+                            if (q != null) Text("${q.subtitle} · ${fmtTime(q.durationMs)}", fontSize = 12.sp, color = InkSoft)
                         }
                         IconButton(onClick = {
                             lib.savePlaylists(lib.playlists.map { p ->
                                 if (p.id == id) p.copy(items = p.items.filterIndexed { j, _ -> j != i }) else p
                             })
-                        }) { Icon(Icons.Default.Close, contentDescription = "Quitar", tint = Muted) }
+                        }) { Icon(painterResource(R.drawable.ic_close), contentDescription = "Quitar", tint = LocalContentColor.currentSoft) }
                     }
                 }
             }
