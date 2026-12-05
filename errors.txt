@@ -1,0 +1,4 @@
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+e: file:///home/runner/work/DC-recorder/DC-recorder/app/src/main/java/com/gonzalowebdev/dcrecorder/LibraryScreens.kt:200:129 Unresolved reference 'currentSoft'.
+* What went wrong:
+Execution failed for task ':app:compileReleaseKotlin'.
