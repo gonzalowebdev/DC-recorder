@@ -197,7 +197,7 @@ fun PlaylistScreen(lib: Library, id: String, onBack: () -> Unit) {
                             lib.savePlaylists(lib.playlists.map { p ->
                                 if (p.id == id) p.copy(items = p.items.filterIndexed { j, _ -> j != i }) else p
                             })
-                        }) { Icon(painterResource(R.drawable.ic_close), contentDescription = "Quitar", tint = LocalContentColor.currentSoft) }
+                        }) { Icon(painterResource(R.drawable.ic_close), contentDescription = "Quitar", tint = InkSoft) }
                     }
                 }
             }
