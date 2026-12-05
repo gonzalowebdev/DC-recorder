@@ -378,17 +378,16 @@ fun DetailScreen(
                         Icon(painterResource(R.drawable.ic_next), contentDescription = "Toma siguiente", tint = KeyInk)
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { newTake() }, enabled = !busy) { Text("Nueva toma", color = if (busy) Muted else Gold) }
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ToggleKey(selected = false, onClick = { if (!busy) newTake() }, label = { Text("Nueva toma") })
                     val others = s.takes.filter { it.durationMs > 0 && it.id != activeId }
                     if (others.isNotEmpty()) {
                         Box {
-                            TextButton(onClick = { backingMenu = true }, enabled = !busy) {
-                                Text(
-                                    "Acompañar: ${s.takes.firstOrNull { it.id == backingId }?.name ?: "ninguna"}",
-                                    color = if (busy) Muted else Gold
-                                )
-                            }
+                            ToggleKey(
+                                selected = backingId != null, onClick = { if (!busy) backingMenu = true },
+                                label = { Text("Acompañar: ${s.takes.firstOrNull { it.id == backingId }?.name ?: "ninguna"}") }
+                            )
                             DropdownMenu(expanded = backingMenu, onDismissRequest = { backingMenu = false }) {
                                 DropdownMenuItem(text = { Text("Ninguna") }, onClick = { backingId = null; backingMenu = false })
                                 others.forEach { o ->
@@ -398,76 +397,80 @@ fun DetailScreen(
                         }
                     }
                 }
+                Spacer(Modifier.height(12.dp))
                 Text(
                     when {
                         recording -> "Grabando… apretá STOP para detener"
                         counting -> "Cuenta previa… apretá STOP para cancelar"
                         (activeTake?.durationMs ?: 0L) > 0 -> "REC sigue grabando sobre esta toma"
                         else -> "Apretá REC para grabar"
-                    }, fontSize = 12.sp, color = Muted
+                    }, fontSize = 13.sp, color = Muted
                 )
                 if (backingId != null) {
+                    Spacer(Modifier.height(4.dp))
                     Text("Usá auriculares para que el acompañamiento no se grabe.", fontSize = 12.sp, color = Muted)
                 }
             }
 
             // ---- Metrónomo ----
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             MetalPanel(Modifier.fillMaxWidth(), 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Metrónomo · $bpm bpm", fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { toggleTest() }, enabled = !busy) {
-                        Text(if (testing) "Detener" else "Probar", color = if (busy) Muted else Gold)
-                    }
+                    Text("Metrónomo · $bpm bpm", fontSize = 17.sp, color = Cream, modifier = Modifier.weight(1f))
+                    ToggleKey(selected = testing, onClick = { toggleTest() }, label = { Text(if (testing) "Detener" else "Probar") })
                 }
-                if (s.tempo.isBlank()) Text("Completá el campo Tempo para usar tu bpm (hoy: 100).", fontSize = 12.sp, color = Muted)
-                Spacer(Modifier.height(8.dp))
+                if (s.tempo.isBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text("Completá el campo Tempo para usar tu bpm (hoy: 100).", fontSize = 12.sp, color = Muted)
+                }
+                Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     repeat(beats) { i ->
                         Box(
-                            Modifier.padding(horizontal = 6.dp).size(22.dp).clip(CircleShape)
+                            Modifier.padding(horizontal = 8.dp).size(22.dp).clip(CircleShape)
                                 .background(if (beat == i) (if (i == 0) Color(0xFFFF5A4D) else Color(0xFFFF9A90)) else Color(0xFF3A1D1D))
                         )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Usar al grabar", fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    SlideSwitch(checked = metroOn, onCheckedChange = { metroOn = it })
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Cuenta previa", fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    SlideSwitch(checked = countIn, onCheckedChange = { countIn = it })
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(Modifier.height(16.dp))
+                SettingRow("Usar al grabar") { SlideSwitch(metroOn) { metroOn = it } }
+                SettingRow("Cuenta previa") { SlideSwitch(countIn) { countIn = it } }
+                Spacer(Modifier.height(12.dp))
+                Text("Cómo se marca", fontSize = 12.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Visual", "Sonido", "Ambos").forEachIndexed { i, label ->
-                        ToggleKey(selected = mode == i, onClick = { mode = i }, label = { Text(label) })
+                        ToggleKey(selected = mode == i, onClick = { mode = i }, label = { Text(label) }, modifier = Modifier.weight(1f))
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Tiempos", fontSize = 13.sp, color = Muted)
+                Spacer(Modifier.height(14.dp))
+                Text("Tiempos por compás", fontSize = 12.sp, color = Muted)
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(2, 3, 4, 6).forEach { n ->
-                        ToggleKey(selected = beats == n, onClick = { beats = n }, label = { Text("$n") })
+                        ToggleKey(selected = beats == n, onClick = { beats = n }, label = { Text("$n") }, modifier = Modifier.weight(1f))
                     }
                 }
                 if (mode != 0 && !hasPhones) {
+                    Spacer(Modifier.height(12.dp))
                     Text(
                         "Sin auriculares el sonido del metrónomo se mezcla con la grabación. Usá el modo Visual.",
-                        fontSize = 12.sp, color = Rec
+                        fontSize = 12.sp, color = Color(0xFFFF9C8F)
                     )
                 }
             }
 
             // ---- Tomas ----
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(24.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Tomas", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Gold, modifier = Modifier.weight(1f))
+                Text("Tomas", fontSize = 20.sp, color = Gold, modifier = Modifier.weight(1f))
                 if (s.withAudio.isNotEmpty()) {
-                    TextButton(onClick = {
+                    ToggleKey(selected = false, onClick = {
                         if (!busy) Player.playQueue(lib.forSong(s.copy(takes = s.withAudio), true))
-                    }) { Text("Reproducir todas", color = Gold) }
+                    }, label = { Text("Reproducir todas") })
                 }
             }
+            Spacer(Modifier.height(10.dp))
             if (s.takes.isEmpty()) {
                 Text("Todavía no hay tomas. Grabá para crear la primera.", fontSize = 13.sp, color = Muted)
             }
@@ -504,10 +507,10 @@ fun DetailScreen(
                                 fontFamily = Hand, fontSize = 16.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                if (tk.durationMs > 0) "${fmtDateTime(tk.createdAt)} · ${fmtTime(tk.durationMs)} · ${fmtSize(size)}"
-                                else "Vacía · ${fmtDateTime(tk.createdAt)}",
-                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 10.sp, color = InkSoft
+                                if (tk.durationMs > 0) "${fmtTime(tk.durationMs)} · ${fmtSize(size)}" else "Vacía",
+                                fontFamily = Hand, fontSize = 12.sp, color = InkSoft
                             )
+                            Text(fmtDateTime(tk.createdAt), fontFamily = Hand, fontSize = 11.sp, color = InkSoft)
                         }
                         IconButton(onClick = { s = s.copy(takes = s.takes.map { if (it.id == tk.id) it.copy(favorite = !it.favorite) else it.copy(favorite = false) }) }) {
                             Icon(if (tk.favorite) painterResource(R.drawable.ic_star) else painterResource(R.drawable.ic_star_outline), contentDescription = "Favorita", tint = if (tk.favorite) Gold else InkSoft)
@@ -672,6 +675,14 @@ fun DetailScreen(
     }
     playlistFor?.let { tk ->
         PlaylistPicker(lib, listOf(PlItem(s.id, tk.id)), onDismiss = { playlistFor = null })
+    }
+}
+
+@Composable
+private fun SettingRow(label: String, control: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(46.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 15.sp, color = Cream, modifier = Modifier.weight(1f))
+        control()
     }
 }
 

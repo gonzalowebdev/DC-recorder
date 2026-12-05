@@ -3,27 +3,26 @@
 package com.gonzalowebdev.dcrecorder
 
 import android.content.ClipData
-import androidx.compose.ui.res.painterResource
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -84,6 +83,14 @@ private val GENRES = listOf(
 private fun chordName(root: Int, ch: Ch) = NOTES[(root + ch.offset) % 12] + ch.quality
 
 @Composable
+private fun SectionTitle(text: String, hint: String? = null) {
+    Column(Modifier.padding(top = 28.dp, bottom = 12.dp)) {
+        Text(text, fontFamily = Hand, fontSize = 22.sp, color = Gold)
+        if (hint != null) Text(hint, fontSize = 12.sp, color = Muted)
+    }
+}
+
+@Composable
 fun InspirationScreen(
     onBack: () -> Unit,
     onApply: ((chords: String?, tempo: String?) -> Unit)?
@@ -91,9 +98,16 @@ fun InspirationScreen(
     val context = LocalContext.current
     var root by remember { mutableIntStateOf(0) }
     var minor by remember { mutableStateOf(false) }
+    var seed by remember { mutableIntStateOf((System.currentTimeMillis() % 1000).toInt()) }
     BackHandler(onBack = onBack)
+
     val scale = if (minor) MINOR_SCALE else MAJOR_SCALE
     val progs = if (minor) MINOR_PROGS else MAJOR_PROGS
+    val rnd = remember(seed, minor) { kotlin.random.Random(seed * 7919 + if (minor) 1 else 0) }
+    val ideaProg = remember(seed, minor) { progs[rnd.nextInt(progs.size)] }
+    val ideaGenre = remember(seed, minor) { GENRES[rnd.nextInt(GENRES.size)] }
+    val ideaBpm = (ideaGenre.bpm.first + ideaGenre.bpm.last) / 2
+    val ideaChords = ideaProg.chords.joinToString(" – ") { chordName(root, it) }
 
     fun copy(text: String) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -104,63 +118,140 @@ fun InspirationScreen(
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Volver") }
-            Text("Inspiración", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text("Inspiración", fontSize = 24.sp, fontFamily = Hand)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            SectionTitle("Tonalidad")
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(NOTES) { i, n ->
-                    ToggleKey(selected = root == i, onClick = { root = i }, label = { Text(n) })
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ToggleKey(selected = !minor, onClick = { minor = false }, label = { Text("Mayor") })
-                ToggleKey(selected = minor, onClick = { minor = true }, label = { Text("Menor") })
-            }
-
-            SectionTitle("Acordes de la tonalidad")
-            Row(Modifier.horizontalScroll2(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                scale.forEach { (ch, roman) ->
-                    Column(
-                        Modifier.clip(RoundedCornerShape(8.dp)).background(Paper).padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(chordName(root, ch), fontSize = 13.sp, fontFamily = Hand, color = RedP)
-                        Text(roman, fontSize = 12.sp, color = InkSoft)
+            // ---- Idea rápida ----
+            MetalPanel(Modifier.fillMaxWidth(), 14.dp) {
+                Text("IDEA RÁPIDA", fontFamily = Lcd, fontSize = 17.sp, color = Muted)
+                Spacer(Modifier.height(8.dp))
+                LcdScreen(Modifier.fillMaxWidth()) {
+                    Text(ideaChords, fontFamily = Lcd, fontSize = 34.sp, color = Orange, maxLines = 2)
+                    Spacer(Modifier.height(2.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${ideaProg.name} · ${ideaGenre.name}", fontFamily = Lcd, fontSize = 19.sp, color = Orange.copy(alpha = 0.8f), modifier = Modifier.weight(1f), maxLines = 1)
+                        Text("$ideaBpm BPM", fontFamily = Lcd, fontSize = 19.sp, color = Orange)
                     }
                 }
-            }
-
-            SectionTitle("Progresiones")
-            progs.forEach { p ->
-                val text = p.chords.joinToString(" – ") { chordName(root, it) }
-                MetalPanel(Modifier.fillMaxWidth().padding(bottom = 10.dp), 16.dp) {
-                    Text(p.name, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                    Text(p.roman, fontSize = 12.sp, color = Muted)
-                    Spacer(Modifier.height(8.dp))
-                    Text(text, fontSize = 18.sp, fontFamily = FontFamily.Monospace, color = Gold)
-                    Row {
-                        TextButton(onClick = { copy(text) }) { Text("Copiar", color = Gold) }
-                        if (onApply != null) {
-                            TextButton(onClick = { onApply(text, null) }) { Text("Insertar en la pista", color = Gold) }
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DeviceKey(onClick = { seed += 1 }, kind = "red", modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(painterResource(R.drawable.ic_shuffle), contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(6.dp)); Text("Otra idea", fontSize = 14.sp)
+                        }
+                    }
+                    DeviceKey(onClick = { copy(ideaChords) }, modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(painterResource(R.drawable.ic_copy), contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(6.dp)); Text("Copiar", fontSize = 14.sp)
+                        }
+                    }
+                    if (onApply != null) {
+                        DeviceKey(onClick = { onApply(ideaChords, ideaBpm.toString()) }, modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(6.dp)); Text("Usar", fontSize = 14.sp)
+                            }
                         }
                     }
                 }
             }
 
-            SectionTitle("Tempo y ritmo")
+            // ---- Tonalidad ----
+            SectionTitle("Tonalidad")
+            NOTES.chunked(6).forEachIndexed { r, row ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEachIndexed { c, n ->
+                        val i = r * 6 + c
+                        ToggleKey(selected = root == i, onClick = { root = i }, label = { Text(n) }, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Text("Mayor", fontSize = 17.sp, color = if (!minor) Orange else Muted)
+                Spacer(Modifier.width(14.dp))
+                SlideSwitch(minor) { minor = it }
+                Spacer(Modifier.width(14.dp))
+                Text("Menor", fontSize = 17.sp, color = if (minor) Orange else Muted)
+            }
+
+            // ---- Acordes de la tonalidad ----
+            SectionTitle("Acordes de la tonalidad", "Tónica en naranja, subdominante en verde azulado, dominante en rojo")
+            scale.chunked(4).forEach { rowItems ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowItems.forEach { pair ->
+                        val idx = scale.indexOf(pair)
+                        val band = when (idx) { 0 -> Orange; 3 -> Teal; 4 -> RedP; else -> Color(0xFF8FA9A4) }
+                        val shape = RoundedCornerShape(8.dp)
+                        Column(
+                            Modifier.weight(1f).shadow(4.dp, shape).clip(shape)
+                                .background(Brush.verticalGradient(listOf(Paper, PaperDark)))
+                        ) {
+                            Box(Modifier.fillMaxWidth().height(7.dp).background(band))
+                            Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(chordName(root, pair.first), fontFamily = Hand, fontSize = 22.sp, color = Ink)
+                                Text(pair.second, fontSize = 13.sp, color = InkSoft)
+                            }
+                        }
+                    }
+                    repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+
+            // ---- Progresiones ----
+            SectionTitle(
+                "Progresiones",
+                if (onApply != null) "Tocá un lomo para copiar · el botón + las inserta en tu canción" else "Tocá un lomo para copiar los acordes"
+            )
+            progs.forEachIndexed { i, p ->
+                val text = p.chords.joinToString(" – ") { chordName(root, it) }
+                CassetteSpine(
+                    title = text, meta = "${p.name} · ${p.roman}", tag = "%02d".format(i + 1), variant = i,
+                    done = false, selected = false, showSticker = false,
+                    onClick = { copy(text) },
+                    trailing = {
+                        IconButton(onClick = { if (onApply != null) onApply(text, null) else copy(text) }) {
+                            Icon(
+                                painterResource(if (onApply != null) R.drawable.ic_add else R.drawable.ic_copy),
+                                contentDescription = if (onApply != null) "Insertar en la pista" else "Copiar",
+                                tint = LocalContentColor.current
+                            )
+                        }
+                    }
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+
+            // ---- Tempo y ritmo ----
+            SectionTitle("Tempo y ritmo", "Valores orientativos por género")
             GENRES.forEach { g ->
                 val mid = (g.bpm.first + g.bpm.last) / 2
-                MetalPanel(Modifier.fillMaxWidth().padding(bottom = 10.dp), 16.dp) {
-                    Text(g.name, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                    Text("${g.bpm.first}–${g.bpm.last} bpm  ·  ${g.meter}", fontSize = 13.sp, color = Gold)
-                    Spacer(Modifier.height(6.dp))
-                    Text(g.rhythm, fontSize = 15.sp, fontFamily = FontFamily.Monospace)
-                    Spacer(Modifier.height(4.dp))
+                MetalPanel(Modifier.fillMaxWidth().padding(bottom = 12.dp), 14.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LcdScreen(Modifier.width(120.dp)) {
+                            Text("${g.bpm.first}–${g.bpm.last}", fontFamily = Lcd, fontSize = 30.sp, color = Orange, maxLines = 1)
+                            Text("BPM", fontFamily = Lcd, fontSize = 15.sp, color = Orange.copy(alpha = 0.7f))
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(g.name, fontFamily = Hand, fontSize = 20.sp, color = Cream)
+                            Text(g.meter, fontSize = 14.sp, color = Orange)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Box(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
+                            .background(Brush.verticalGradient(listOf(Paper, PaperDark))).padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) { Text(g.rhythm, fontFamily = Hand, fontSize = 16.sp, color = Ink) }
+                    Spacer(Modifier.height(10.dp))
                     Text(g.tip, fontSize = 13.sp, color = Muted)
                     if (onApply != null) {
-                        TextButton(onClick = { onApply(null, mid.toString()) }) { Text("Usar $mid bpm", color = Gold) }
+                        Spacer(Modifier.height(12.dp))
+                        DeviceKey(onClick = { onApply(null, mid.toString()) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Usar $mid bpm", fontSize = 15.sp)
+                        }
                     }
                 }
             }
@@ -168,13 +259,3 @@ fun InspirationScreen(
         }
     }
 }
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(text, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Gold,
-        modifier = Modifier.padding(top = 22.dp, bottom = 10.dp))
-}
-
-@Composable
-private fun Modifier.horizontalScroll2(): Modifier =
-    this.then(Modifier.horizontalScroll(rememberScrollState()))

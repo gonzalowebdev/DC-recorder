@@ -5,9 +5,8 @@ private val IDX = mapOf(
     "C" to 0, "C#" to 1, "Db" to 1, "D" to 2, "D#" to 3, "Eb" to 3, "E" to 4, "F" to 5,
     "F#" to 6, "Gb" to 6, "G" to 7, "G#" to 8, "Ab" to 8, "A" to 9, "A#" to 10, "Bb" to 10, "B" to 11
 )
-private val CHORD = Regex(
-    "(?<![A-Za-z0-9#])([A-G])([#b]?)((?:maj|min|dim|aug|sus|add|m|M|[0-9]|\\+|°|ø|-|\\(|\\)|b|#)*)(?:/([A-G])([#b]?))?(?![A-Za-z])"
-)
+private const val SEPARATORS = " \t\r\n–—-|,;·→•"
+private val TOKEN = Regex("([A-G])([#b]?)((?:maj|min|dim|aug|sus|add|m|M|[0-9]|\\+|°|ø|\\(|\\)|b|#)*)(?:/([A-G])([#b]?))?")
 
 private fun shiftNote(n: String, semis: Int): String {
     val i = IDX[n] ?: return n
@@ -17,13 +16,27 @@ private fun shiftNote(n: String, semis: Int): String {
     return name
 }
 
-/** Transpone todos los acordes reconocibles del texto la cantidad de semitonos indicada. */
+private fun transposeToken(tok: String, semis: Int): String {
+    val m = TOKEN.matchEntire(tok) ?: return tok
+    val g = m.groupValues
+    val bass = g[4] + g[5]
+    return shiftNote(g[1] + g[2], semis) + g[3] + (if (bass.isNotEmpty()) "/" + shiftNote(bass, semis) else "")
+}
+
+/** Transpone cada acorde del texto la cantidad de semitonos indicada; el resto del texto queda igual. */
 fun transposeChordText(text: String, semis: Int): String {
     if (semis == 0 || text.isBlank()) return text
-    return CHORD.replace(text) { m ->
-        val root = m.groupValues[1] + m.groupValues[2]
-        val suffix = m.groupValues[3]
-        val bass = m.groupValues[4] + m.groupValues[5]
-        shiftNote(root, semis) + suffix + (if (bass.isNotEmpty()) "/" + shiftNote(bass, semis) else "")
+    val sb = StringBuilder()
+    var i = 0
+    while (i < text.length) {
+        if (text[i] in SEPARATORS) {
+            sb.append(text[i]); i++
+            continue
+        }
+        var j = i
+        while (j < text.length && text[j] !in SEPARATORS) j++
+        sb.append(transposeToken(text.substring(i, j), semis))
+        i = j
     }
+    return sb.toString()
 }

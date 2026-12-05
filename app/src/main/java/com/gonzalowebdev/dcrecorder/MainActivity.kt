@@ -55,11 +55,12 @@ class MainActivity : ComponentActivity() {
                     surfaceContainerLowest = Teal900, surfaceContainerLow = CardBg, surfaceContainer = CardBg,
                     surfaceContainerHigh = Color(0xFF214A51), surfaceContainerHighest = Color(0xFF265A63),
                     error = RedP
-                )
+                ),
+                typography = appTypography(Hand)
             ) {
                 Box(Modifier.fillMaxSize()) {
                 AppBackground()
-                Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
+                Surface(Modifier.fillMaxSize(), color = Color.Transparent, contentColor = Cream) {
                     val lib = remember { Library(store) }
                     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
                     var prev by remember { mutableStateOf<Screen>(Screen.Home) }

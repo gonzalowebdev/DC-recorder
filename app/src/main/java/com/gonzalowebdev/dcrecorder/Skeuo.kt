@@ -300,6 +300,31 @@ fun MiniReels(spinning: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
+/** Marco de pantalla LCD con líneas de barrido. */
+@Composable
+fun LcdScreen(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Box(
+        modifier.clip(RoundedCornerShape(10.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF050706), Color(0xFF2A2A2E))))
+            .padding(3.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF14292C), Color(0xFF0B1A1C))))
+                .drawWithContent {
+                    drawContent()
+                    var y = 0f
+                    while (y < size.height) {
+                        drawLine(Color(0x18000000), Offset(0f, y), Offset(size.width, y), 1f)
+                        y += 4f
+                    }
+                }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            content = content
+        )
+    }
+}
+
 /** Pantallita LCD con contador, estado y número de toma. */
 @Composable
 fun LcdPanel(time: String, status: String, take: String, recording: Boolean, modifier: Modifier = Modifier) {
@@ -405,7 +430,7 @@ fun CassetteSpine(
                         title.ifBlank { "Sin título" }, fontFamily = Hand, fontSize = 18.sp, lineHeight = 22.sp,
                         color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
-                    Text(meta, fontFamily = FontFamily.Monospace, fontSize = 9.sp, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(meta, fontFamily = Hand, fontSize = 11.sp, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (showSticker) {
                     Box(

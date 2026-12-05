@@ -65,6 +65,20 @@ fun fmtSize(bytes: Long): String = when {
 fun fmtDate(ms: Long): String = SimpleDateFormat("d MMM yyyy", ES).format(Date(ms))
 fun fmtDateTime(ms: Long): String = SimpleDateFormat("d MMM yyyy · HH:mm", ES).format(Date(ms))
 
+fun appTypography(f: FontFamily): Typography {
+    val t = Typography()
+    return Typography(
+        displayLarge = t.displayLarge.copy(fontFamily = f), displayMedium = t.displayMedium.copy(fontFamily = f),
+        displaySmall = t.displaySmall.copy(fontFamily = f), headlineLarge = t.headlineLarge.copy(fontFamily = f),
+        headlineMedium = t.headlineMedium.copy(fontFamily = f), headlineSmall = t.headlineSmall.copy(fontFamily = f),
+        titleLarge = t.titleLarge.copy(fontFamily = f), titleMedium = t.titleMedium.copy(fontFamily = f),
+        titleSmall = t.titleSmall.copy(fontFamily = f), bodyLarge = t.bodyLarge.copy(fontFamily = f),
+        bodyMedium = t.bodyMedium.copy(fontFamily = f), bodySmall = t.bodySmall.copy(fontFamily = f),
+        labelLarge = t.labelLarge.copy(fontFamily = f), labelMedium = t.labelMedium.copy(fontFamily = f),
+        labelSmall = t.labelSmall.copy(fontFamily = f)
+    )
+}
+
 @Composable
 fun CheckCircle(checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
@@ -99,7 +113,7 @@ fun Field(
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Number else KeyboardType.Text),
         textStyle = TextStyle(
             fontSize = if (hand) 19.sp else 16.sp,
-            fontFamily = if (hand) Hand else if (mono) FontFamily.Monospace else FontFamily.Default,
+            fontFamily = if (mono) FontFamily.Monospace else Hand,
             color = Ink
         ),
         colors = OutlinedTextFieldDefaults.colors(
