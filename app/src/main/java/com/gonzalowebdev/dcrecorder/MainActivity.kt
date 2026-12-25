@@ -34,6 +34,8 @@ sealed interface Screen {
     data class Inspiration(val forId: String?) : Screen
     data object PlayerFull : Screen
     data class PlaylistView(val id: String) : Screen
+    data class ExtFolderView(val path: String) : Screen
+    data class Browse(val path: String) : Screen
 }
 
 class MainActivity : ComponentActivity() {
@@ -62,6 +64,7 @@ class MainActivity : ComponentActivity() {
                 AppBackground()
                 Surface(Modifier.fillMaxSize(), color = Color.Transparent, contentColor = Cream) {
                     val lib = remember { Library(store) }
+                    val ext = remember { ExtLibrary(applicationContext) }
                     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
                     var prev by remember { mutableStateOf<Screen>(Screen.Home) }
                     var tab by remember { mutableIntStateOf(0) }
@@ -100,7 +103,12 @@ class MainActivity : ComponentActivity() {
                                         onInspiration = { go(Screen.Inspiration(null)) }
                                     )
                                     1 -> AlbumsScreen(lib, onOpenSong = { go(Screen.Detail(it.id)) })
-                                    else -> PlaylistsScreen(lib, onOpen = { go(Screen.PlaylistView(it.id)) })
+                                    2 -> PlaylistsScreen(lib, onOpen = { go(Screen.PlaylistView(it.id)) })
+                                    else -> ExtHomeScreen(
+                                        ext,
+                                        onOpen = { go(Screen.ExtFolderView(it)) },
+                                        onAdd = { go(Screen.Browse(android.os.Environment.getExternalStorageDirectory().absolutePath)) }
+                                    )
                                 }
                             }
                             MiniPlayer(onOpen = { openPlayer() })
@@ -108,7 +116,8 @@ class MainActivity : ComponentActivity() {
                                 items = listOf(
                                     NavItem(R.drawable.ic_nav_cassette, "Casetes"),
                                     NavItem(R.drawable.ic_nav_album, "Álbumes"),
-                                    NavItem(R.drawable.ic_nav_mixtape, "Mixtapes")
+                                    NavItem(R.drawable.ic_nav_mixtape, "Mixtapes"),
+                                    NavItem(R.drawable.ic_nav_folder, "Biblioteca")
                                 ),
                                 selected = tab, onSelect = { tab = it }
                             )
@@ -159,6 +168,14 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         Screen.PlayerFull -> PlayerScreen(onBack = { go(prev) })
+                        is Screen.ExtFolderView -> key(s.path) {
+                            ExtFolderScreen(ext, s.path, onBack = { tab = 3; go(Screen.Home) })
+                        }
+                        is Screen.Browse -> FolderBrowserScreen(
+                            start = s.path,
+                            onChoose = { ext.addFolder(it); tab = 3; go(Screen.Home) },
+                            onBack = { tab = 3; go(Screen.Home) }
+                        )
                         is Screen.PlaylistView -> key(s.id) {
                             PlaylistScreen(lib, s.id, onBack = { go(Screen.Home) })
                         }
