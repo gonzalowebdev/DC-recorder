@@ -34,7 +34,7 @@ fun SeekBar(modifier: Modifier = Modifier) {
         value = Player.positionMs.toFloat().coerceIn(0f, Player.durationMs.toFloat().coerceAtLeast(1f)),
         onValueChange = { Player.seekTo(it.toInt()) },
         valueRange = 0f..Player.durationMs.toFloat().coerceAtLeast(1f),
-        colors = SliderDefaults.colors(thumbColor = Cream, activeTrackColor = Gold, inactiveTrackColor = ChipBg),
+        colors = SliderDefaults.colors(thumbColor = OnPanel, activeTrackColor = Gold, inactiveTrackColor = ChipBg),
         modifier = modifier
     )
 }
@@ -57,26 +57,26 @@ fun MiniPlayer(onOpen: () -> Unit) {
     MetalBar(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
         LinearProgressIndicator(
             progress = { if (Player.durationMs > 0) (Player.positionMs.toFloat() / Player.durationMs).coerceIn(0f, 1f) else 0f },
-            modifier = Modifier.fillMaxWidth().height(2.dp), color = Gold, trackColor = ChipBg
+            modifier = Modifier.fillMaxWidth().height(2.dp), color = Accent, trackColor = ChipBg
         )
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             MiniReels(Player.playing)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(cur.title, fontSize = 15.sp, fontFamily = Hand, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(cur.subtitle, fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(cur.subtitle, fontSize = 12.sp, color = MutedC, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = { Player.togglePlay() }) {
-                Icon(if (Player.playing) painterResource(R.drawable.ic_pause) else painterResource(R.drawable.ic_play), contentDescription = "Reproducir/pausar", tint = Gold)
+                Icon(if (Player.playing) painterResource(R.drawable.ic_pause) else painterResource(R.drawable.ic_play), contentDescription = "Reproducir/pausar", tint = Accent)
             }
             IconButton(onClick = { Player.next() }) { Icon(painterResource(R.drawable.ic_next), contentDescription = "Siguiente") }
-            IconButton(onClick = { Player.stopAll() }) { Icon(painterResource(R.drawable.ic_close), contentDescription = "Cerrar", tint = Muted) }
+            IconButton(onClick = { Player.stopAll() }) { Icon(painterResource(R.drawable.ic_close), contentDescription = "Cerrar", tint = MutedC) }
         }
     }
 }
 
 @Composable
-fun PlayerScreen(onBack: () -> Unit) {
+fun PlayerScreen(onBack: () -> Unit, onLyrics: (QItem) -> Unit) {
     BackHandler(onBack = onBack)
     val cur = Player.current
 
@@ -86,7 +86,7 @@ fun PlayerScreen(onBack: () -> Unit) {
             Text("Reproduciendo", fontSize = 21.sp, fontFamily = Hand)
         }
         if (cur == null) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No hay nada en reproducción", color = Muted) }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No hay nada en reproducción", color = MutedC) }
             return
         }
         RecorderPanel(recording = false) {
@@ -98,7 +98,7 @@ fun PlayerScreen(onBack: () -> Unit) {
                 )
             }
             Text(
-                cur.subtitle, fontSize = 12.sp, color = Muted, textAlign = TextAlign.Center,
+                cur.subtitle, fontSize = 12.sp, color = MutedC, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)
             )
             LcdPanel(
@@ -125,8 +125,10 @@ fun PlayerScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
             SpeedChips()
+            Spacer(Modifier.height(10.dp))
+            ToggleKey(selected = false, onClick = { onLyrics(cur) }, label = { Text("Letra y acordes") })
         }
-        Text("En cola", fontSize = 16.sp, fontFamily = Hand, color = Gold, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 0.dp))
+        Text("En cola", fontSize = 16.sp, fontFamily = Hand, color = Accent, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 0.dp))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
             itemsIndexed(Player.queue) { i, q ->
                 Row(
@@ -134,10 +136,10 @@ fun PlayerScreen(onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(q.title, fontSize = 16.sp, fontFamily = Hand, color = if (i == Player.index) Gold else Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(q.subtitle, fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(q.title, fontSize = 16.sp, fontFamily = Hand, color = if (i == Player.index) Accent else OnPanel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(q.subtitle, fontSize = 12.sp, color = MutedC, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Text(fmtTime(q.durationMs), fontSize = 12.sp, color = Muted)
+                    Text(fmtTime(q.durationMs), fontSize = 12.sp, color = MutedC)
                 }
             }
         }

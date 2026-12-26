@@ -34,7 +34,7 @@ fun AlbumsScreen(lib: Library, onOpenSong: (Song) -> Unit) {
         TabHeader("Álbumes")
         if (groups.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Todavía no hay canciones", color = Muted)
+                Text("Todavía no hay canciones", color = MutedC)
             }
         } else {
             LazyColumn(
@@ -60,15 +60,15 @@ fun AlbumsScreen(lib: Library, onOpenSong: (Song) -> Unit) {
                         if (open == name) {
                             Column(Modifier.padding(start = 24.dp, top = 4.dp, bottom = 4.dp)) {
                                 TextButton(onClick = { Player.playQueue(lib.forSongs(songs), 0, true) }) {
-                                    Text("Reproducir aleatorio", color = Gold)
+                                    Text("Reproducir aleatorio", color = Accent)
                                 }
                                 songs.forEach { sg ->
                                     Row(
                                         Modifier.fillMaxWidth().clickable { onOpenSong(sg) }.padding(vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(sg.title.ifBlank { "Sin título" }, Modifier.weight(1f), fontFamily = Hand, fontSize = 16.sp, color = Paper)
-                                        Text(if (sg.totalMs > 0) fmtTime(sg.totalMs) else "—", fontSize = 13.sp, color = Muted)
+                                        Text(sg.title.ifBlank { "Sin título" }, Modifier.weight(1f), fontFamily = Hand, fontSize = 16.sp, color = OnPanel)
+                                        Text(if (sg.totalMs > 0) fmtTime(sg.totalMs) else "—", fontSize = 13.sp, color = MutedC)
                                     }
                                 }
                             }
@@ -90,7 +90,7 @@ fun PlaylistsScreen(lib: Library, onOpen: (Playlist) -> Unit) {
             TabHeader("Mixtapes")
             if (lib.playlists.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Creá una lista con el botón +", color = Muted)
+                    Text("Creá una lista con el botón +", color = MutedC)
                 }
             } else {
                 LazyColumn(
@@ -129,7 +129,7 @@ fun PlaylistsScreen(lib: Library, onOpen: (Playlist) -> Unit) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("Nombre") })
             },
             confirmButton = {
-                TextButton(onClick = { lib.createPlaylist(name); creating = false }) { Text("Crear", color = Gold) }
+                TextButton(onClick = { lib.createPlaylist(name); creating = false }) { Text("Crear", color = Accent) }
             },
             dismissButton = { TextButton(onClick = { creating = false }) { Text("Cancelar") } }
         )
@@ -154,7 +154,7 @@ fun PlaylistScreen(lib: Library, id: String, onBack: () -> Unit) {
             IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Volver") }
             Text(pl.name, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             IconButton(onClick = { rename = pl.name; renaming = true }) { Icon(painterResource(R.drawable.ic_edit), contentDescription = "Renombrar") }
-            IconButton(onClick = { confirmDelete = true }) { Icon(painterResource(R.drawable.ic_trash), contentDescription = "Eliminar lista", tint = Muted) }
+            IconButton(onClick = { confirmDelete = true }) { Icon(painterResource(R.drawable.ic_trash), contentDescription = "Eliminar lista", tint = MutedC) }
         }
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DeviceKey(onClick = { Player.playQueue(queue) }, kind = "red", modifier = Modifier.width(150.dp)) {
@@ -174,7 +174,7 @@ fun PlaylistScreen(lib: Library, id: String, onBack: () -> Unit) {
         }
         if (pl.items.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Agregá grabaciones desde una canción o desde la selección", color = Muted)
+                Text("Agregá grabaciones desde una canción o desde la selección", color = MutedC)
             }
         } else {
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -213,7 +213,7 @@ fun PlaylistScreen(lib: Library, id: String, onBack: () -> Unit) {
                 TextButton(onClick = {
                     lib.savePlaylists(lib.playlists.map { if (it.id == id) it.copy(name = rename.trim().ifBlank { it.name }) else it })
                     renaming = false
-                }) { Text("Guardar", color = Gold) }
+                }) { Text("Guardar", color = Accent) }
             },
             dismissButton = { TextButton(onClick = { renaming = false }) { Text("Cancelar") } }
         )
@@ -243,7 +243,7 @@ fun PlaylistPicker(lib: Library, items: List<PlItem>, onDismiss: () -> Unit) {
         title = { Text("Agregar a lista") },
         text = {
             Column {
-                if (items.isEmpty()) Text("No hay grabaciones para agregar.", color = Muted)
+                if (items.isEmpty()) Text("No hay grabaciones para agregar.", color = MutedC)
                 lib.playlists.forEach { pl ->
                     Text(
                         pl.name,
@@ -262,7 +262,7 @@ fun PlaylistPicker(lib: Library, items: List<PlItem>, onDismiss: () -> Unit) {
             TextButton(
                 enabled = newName.isNotBlank() && items.isNotEmpty(),
                 onClick = { lib.createPlaylist(newName, items); onDismiss() }
-            ) { Text("Crear y agregar", color = Gold) }
+            ) { Text("Crear y agregar", color = Accent) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
     )

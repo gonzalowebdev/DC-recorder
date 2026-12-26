@@ -308,8 +308,8 @@ fun DetailScreen(
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { leave(onBack) }) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Volver") }
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = { leave(onReading) }) { Text("Leer", color = Gold) }
-            IconButton(onClick = { leave(onInspiration) }) { Icon(painterResource(R.drawable.ic_star), contentDescription = "Inspiración", tint = Gold) }
+            TextButton(onClick = { leave(onReading) }) { Text("Leer", color = Accent) }
+            IconButton(onClick = { leave(onInspiration) }) { Icon(painterResource(R.drawable.ic_star), contentDescription = "Inspiración", tint = Accent) }
             Box {
                 IconButton(onClick = { shareMenu = true }) { Icon(painterResource(R.drawable.ic_share), contentDescription = "Compartir") }
                 DropdownMenu(expanded = shareMenu, onDismissRequest = { shareMenu = false }) {
@@ -325,7 +325,7 @@ fun DetailScreen(
                 s = s.copy(deletedAt = System.currentTimeMillis())
                 store.save(s.copy(takes = s.takes.filter { it.durationMs > 0 }))
                 onBack()
-            }) { Icon(painterResource(R.drawable.ic_trash), contentDescription = "Mover a la papelera", tint = Muted) }
+            }) { Icon(painterResource(R.drawable.ic_trash), contentDescription = "Mover a la papelera", tint = MutedC) }
         }
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -404,11 +404,11 @@ fun DetailScreen(
                         counting -> "Cuenta previa… apretá STOP para cancelar"
                         (activeTake?.durationMs ?: 0L) > 0 -> "REC sigue grabando sobre esta toma"
                         else -> "Apretá REC para grabar"
-                    }, fontSize = 13.sp, color = Muted
+                    }, fontSize = 13.sp, color = MutedC
                 )
                 if (backingId != null) {
                     Spacer(Modifier.height(4.dp))
-                    Text("Usá auriculares para que el acompañamiento no se grabe.", fontSize = 12.sp, color = Muted)
+                    Text("Usá auriculares para que el acompañamiento no se grabe.", fontSize = 12.sp, color = MutedC)
                 }
             }
 
@@ -416,12 +416,12 @@ fun DetailScreen(
             Spacer(Modifier.height(16.dp))
             MetalPanel(Modifier.fillMaxWidth(), 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Metrónomo · $bpm bpm", fontSize = 17.sp, color = Cream, modifier = Modifier.weight(1f))
+                    Text("Metrónomo · $bpm bpm", fontSize = 17.sp, color = OnPanel, modifier = Modifier.weight(1f))
                     ToggleKey(selected = testing, onClick = { toggleTest() }, label = { Text(if (testing) "Detener" else "Probar") })
                 }
                 if (s.tempo.isBlank()) {
                     Spacer(Modifier.height(6.dp))
-                    Text("Completá el campo Tempo para usar tu bpm (hoy: 100).", fontSize = 12.sp, color = Muted)
+                    Text("Completá el campo Tempo para usar tu bpm (hoy: 100).", fontSize = 12.sp, color = MutedC)
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -436,7 +436,7 @@ fun DetailScreen(
                 SettingRow("Usar al grabar") { SlideSwitch(metroOn) { metroOn = it } }
                 SettingRow("Cuenta previa") { SlideSwitch(countIn) { countIn = it } }
                 Spacer(Modifier.height(12.dp))
-                Text("Cómo se marca", fontSize = 12.sp, color = Muted)
+                Text("Cómo se marca", fontSize = 12.sp, color = MutedC)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Visual", "Sonido", "Ambos").forEachIndexed { i, label ->
@@ -444,7 +444,7 @@ fun DetailScreen(
                     }
                 }
                 Spacer(Modifier.height(14.dp))
-                Text("Tiempos por compás", fontSize = 12.sp, color = Muted)
+                Text("Tiempos por compás", fontSize = 12.sp, color = MutedC)
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(2, 3, 4, 6).forEach { n ->
@@ -463,7 +463,7 @@ fun DetailScreen(
             // ---- Tomas ----
             Spacer(Modifier.height(24.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Tomas", fontSize = 20.sp, color = Gold, modifier = Modifier.weight(1f))
+                Text("Tomas", fontSize = 20.sp, color = Accent, modifier = Modifier.weight(1f))
                 if (s.withAudio.isNotEmpty()) {
                     ToggleKey(selected = false, onClick = {
                         if (!busy) Player.playQueue(lib.forSong(s.copy(takes = s.withAudio), true))
@@ -472,7 +472,7 @@ fun DetailScreen(
             }
             Spacer(Modifier.height(10.dp))
             if (s.takes.isEmpty()) {
-                Text("Todavía no hay tomas. Grabá para crear la primera.", fontSize = 13.sp, color = Muted)
+                Text("Todavía no hay tomas. Grabá para crear la primera.", fontSize = 13.sp, color = MutedC)
             }
             s.takes.forEach { tk ->
                 key(tk.id) {
@@ -513,7 +513,7 @@ fun DetailScreen(
                             Text(fmtDateTime(tk.createdAt), fontFamily = Hand, fontSize = 11.sp, color = InkSoft)
                         }
                         IconButton(onClick = { s = s.copy(takes = s.takes.map { if (it.id == tk.id) it.copy(favorite = !it.favorite) else it.copy(favorite = false) }) }) {
-                            Icon(if (tk.favorite) painterResource(R.drawable.ic_star) else painterResource(R.drawable.ic_star_outline), contentDescription = "Favorita", tint = if (tk.favorite) Gold else InkSoft)
+                            Icon(if (tk.favorite) painterResource(R.drawable.ic_star) else painterResource(R.drawable.ic_star_outline), contentDescription = "Favorita", tint = if (tk.favorite) Accent else InkSoft)
                         }
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(painterResource(R.drawable.ic_more), contentDescription = "Más", tint = InkSoft) }
@@ -547,7 +547,7 @@ fun DetailScreen(
             ) {
                 CheckCircle(s.done, { s = s.copy(done = !s.done) })
                 Spacer(Modifier.width(12.dp))
-                Text(if (s.done) "Terminada" else "Marcar como terminada", color = if (s.done) Gold else MaterialTheme.colorScheme.onSurface)
+                Text(if (s.done) "Terminada" else "Marcar como terminada", color = if (s.done) Accent else MaterialTheme.colorScheme.onSurface)
             }
             Spacer(Modifier.height(16.dp))
             Field("Título", s.title, { s = s.copy(title = it) }, hand = true)
@@ -561,9 +561,9 @@ fun DetailScreen(
             Spacer(Modifier.height(12.dp))
             Field("Acordes", s.chords, { s = s.copy(chords = it) }, mono = true, minLines = 4)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Transponer acordes", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
-                TextButton(onClick = { s = s.copy(chords = transposeChordText(s.chords, -1)) }) { Text("−1", color = Gold) }
-                TextButton(onClick = { s = s.copy(chords = transposeChordText(s.chords, 1)) }) { Text("+1", color = Gold) }
+                Text("Transponer acordes", fontSize = 13.sp, color = MutedC, modifier = Modifier.weight(1f))
+                TextButton(onClick = { s = s.copy(chords = transposeChordText(s.chords, -1)) }) { Text("−1", color = Accent) }
+                TextButton(onClick = { s = s.copy(chords = transposeChordText(s.chords, 1)) }) { Text("+1", color = Accent) }
             }
             Field("Letra", s.lyrics, { s = s.copy(lyrics = it) }, minLines = 8)
             Spacer(Modifier.height(12.dp))
@@ -571,7 +571,7 @@ fun DetailScreen(
 
             Spacer(Modifier.height(20.dp))
             MetalPanel(Modifier.fillMaxWidth(), 16.dp) {
-                Text("Información", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Gold)
+                Text("Información", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Accent)
                 Spacer(Modifier.height(8.dp))
                 val created = Date(s.createdAt)
                 InfoRow("Fecha de creación", SimpleDateFormat("d 'de' MMMM 'de' yyyy", ES).format(created))
@@ -597,7 +597,7 @@ fun DetailScreen(
                 TextButton(onClick = {
                     s = s.copy(takes = s.takes.map { if (it.id == tk.id) it.copy(name = renameText.trim()) else it })
                     renaming = null
-                }) { Text("Guardar", color = Gold) }
+                }) { Text("Guardar", color = Accent) }
             },
             dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancelar") } }
         )
@@ -615,7 +615,7 @@ fun DetailScreen(
                                 s = s.copy(takes = s.takes.map { if (it.id == tk.id) it.copy(kind = k) else it })
                                 kindFor = null
                             }.padding(vertical = 12.dp),
-                            fontSize = 16.sp, color = if (tk.kind == k) Gold else Color.Unspecified
+                            fontSize = 16.sp, color = if (tk.kind == k) Accent else Color.Unspecified
                         )
                     }
                 }
@@ -633,9 +633,9 @@ fun DetailScreen(
                     Text("Desde ${fmtTime(range.start.toLong())} hasta ${fmtTime(range.endInclusive.toLong())}")
                     RangeSlider(
                         value = range, onValueChange = { range = it }, valueRange = 0f..tk.durationMs.toFloat(),
-                        colors = SliderDefaults.colors(thumbColor = Cream, activeTrackColor = Gold, inactiveTrackColor = ChipBg)
+                        colors = SliderDefaults.colors(thumbColor = OnPanel, activeTrackColor = Gold, inactiveTrackColor = ChipBg)
                     )
-                    Text("Se crea una toma nueva; la original no se modifica.", fontSize = 12.sp, color = Muted)
+                    Text("Se crea una toma nueva; la original no se modifica.", fontSize = 12.sp, color = MutedC)
                 }
             },
             confirmButton = {
@@ -652,7 +652,7 @@ fun DetailScreen(
                             else store.audioFile(nt.id).delete()
                         }
                     }
-                }) { Text("Crear recorte", color = Gold) }
+                }) { Text("Crear recorte", color = Accent) }
             },
             dismissButton = { TextButton(onClick = { trimFor = null }) { Text("Cancelar") } }
         )
@@ -681,7 +681,7 @@ fun DetailScreen(
 @Composable
 private fun SettingRow(label: String, control: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().height(46.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 15.sp, color = Cream, modifier = Modifier.weight(1f))
+        Text(label, fontSize = 15.sp, color = OnPanel, modifier = Modifier.weight(1f))
         control()
     }
 }
@@ -689,7 +689,7 @@ private fun SettingRow(label: String, control: @Composable () -> Unit) {
 @Composable
 private fun InfoRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(label, color = Muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(label, color = MutedC, fontSize = 14.sp, modifier = Modifier.weight(1f))
         Text(value, fontSize = 14.sp)
     }
 }

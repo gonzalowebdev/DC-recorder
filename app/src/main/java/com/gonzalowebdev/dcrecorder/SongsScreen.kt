@@ -36,7 +36,7 @@ fun SongsScreen(
     lib: Library,
     onNew: () -> Unit,
     onOpen: (Song) -> Unit,
-    onTrash: () -> Unit,
+    onSettings: () -> Unit,
     onInspiration: () -> Unit
 ) {
     val context = LocalContext.current
@@ -65,15 +65,6 @@ fun SongsScreen(
 
     fun toggle(id: String) { selected = if (id in selected) selected - id else selected + id }
 
-    fun backup() {
-        Toast.makeText(context, "Preparando respaldo…", Toast.LENGTH_SHORT).show()
-        scope.launch(Dispatchers.IO) {
-            val out = cacheShareFile(context, "DC-recorder-respaldo.zip")
-            exportZip(lib.store, lib.live, out)
-            withContext(Dispatchers.Main) { shareFile(context, out, "application/zip", "Respaldo de DC recorder") }
-        }
-    }
-
     Scaffold(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -88,7 +79,7 @@ fun SongsScreen(
                         Text("${selected.size} seleccionada${if (selected.size == 1) "" else "s"}", fontSize = 18.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.weight(1f))
                         IconButton(onClick = { Player.playQueue(lib.forSongs(chosen)); selected = emptySet() }) {
-                            Icon(painterResource(R.drawable.ic_play), contentDescription = "Reproducir", tint = Gold)
+                            Icon(painterResource(R.drawable.ic_play), contentDescription = "Reproducir", tint = Accent)
                         }
                         IconButton(onClick = { pickFor = lib.plItems(chosen) }) {
                             Icon(painterResource(R.drawable.ic_playlist_add), contentDescription = "Agregar a lista")
@@ -110,14 +101,8 @@ fun SongsScreen(
                         IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                             Icon(painterResource(R.drawable.ic_search), contentDescription = "Buscar")
                         }
-                        IconButton(onClick = onInspiration) { Icon(painterResource(R.drawable.ic_star), contentDescription = "Inspiración", tint = Gold) }
-                        IconButton(onClick = onTrash) { Icon(painterResource(R.drawable.ic_trash), contentDescription = "Papelera") }
-                        Box {
-                            IconButton(onClick = { menu = true }) { Icon(painterResource(R.drawable.ic_more), contentDescription = "Más") }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(text = { Text("Respaldo de todo (ZIP)") }, onClick = { menu = false; backup() })
-                            }
-                        }
+                        IconButton(onClick = onInspiration) { Icon(painterResource(R.drawable.ic_star), contentDescription = "Inspiración", tint = Accent) }
+                        IconButton(onClick = onSettings) { Icon(painterResource(R.drawable.ic_settings), contentDescription = "Ajustes") }
                     }
                 }
                 if (searching) {
@@ -145,7 +130,7 @@ fun SongsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        item { Text("Álbum:", color = Muted, fontSize = 13.sp) }
+                        item { Text("Álbum:", color = MutedC, fontSize = 13.sp) }
                         items(albums) { a ->
                             ToggleKey(
                                 selected = sel == a, onClick = { album = if (sel == a) null else a },
@@ -166,7 +151,7 @@ fun SongsScreen(
     ) { pad ->
         if (shown.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) {
-                Text(if (tracks.isEmpty()) "Tocá + para grabar tu primera idea" else "Sin resultados", color = Muted)
+                Text(if (tracks.isEmpty()) "Tocá + para grabar tu primera idea" else "Sin resultados", color = MutedC)
             }
         } else {
             LazyColumn(
@@ -231,12 +216,12 @@ fun TrashScreen(
             }
         }
         Text(
-            "Las canciones se eliminan solas a los 30 días.", fontSize = 13.sp, color = Muted,
+            "Las canciones se eliminan solas a los 30 días.", fontSize = 13.sp, color = MutedC,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
         )
         if (items.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("La papelera está vacía", color = Muted)
+                Text("La papelera está vacía", color = MutedC)
             }
         } else {
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

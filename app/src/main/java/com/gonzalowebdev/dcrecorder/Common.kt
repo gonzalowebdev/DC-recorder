@@ -9,6 +9,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +47,12 @@ val PaperDark = Color(0xFFEBDDB8)
 val PaperEdge = Color(0xFFCDBE96)
 val Ink = Teal900
 val InkSoft = Color(0xFF4C6A6E)
+
+val LocalDark = staticCompositionLocalOf { true }
+/** Color de texto sobre paneles/fondo según el modo. */
+val OnPanel: Color @Composable @ReadOnlyComposable get() = if (LocalDark.current) Cream else Teal900
+val MutedC: Color @Composable @ReadOnlyComposable get() = if (LocalDark.current) Color(0xFF9DB3AE) else Color(0xFF47656A)
+val Accent: Color @Composable @ReadOnlyComposable get() = if (LocalDark.current) Orange else Color(0xFFB4501A)
 
 val Hand = FontFamily(Font(R.font.hand))
 val Lcd = FontFamily(Font(R.font.lcd))

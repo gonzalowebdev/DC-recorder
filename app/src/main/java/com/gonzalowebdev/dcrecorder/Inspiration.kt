@@ -85,8 +85,8 @@ private fun chordName(root: Int, ch: Ch) = NOTES[(root + ch.offset) % 12] + ch.q
 @Composable
 private fun SectionTitle(text: String, hint: String? = null) {
     Column(Modifier.padding(top = 28.dp, bottom = 12.dp)) {
-        Text(text, fontFamily = Hand, fontSize = 22.sp, color = Gold)
-        if (hint != null) Text(hint, fontSize = 12.sp, color = Muted)
+        Text(text, fontFamily = Hand, fontSize = 22.sp, color = Accent)
+        if (hint != null) Text(hint, fontSize = 12.sp, color = MutedC)
     }
 }
 
@@ -123,7 +123,7 @@ fun InspirationScreen(
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             // ---- Idea rápida ----
             MetalPanel(Modifier.fillMaxWidth(), 14.dp) {
-                Text("IDEA RÁPIDA", fontFamily = Lcd, fontSize = 17.sp, color = Muted)
+                Text("IDEA RÁPIDA", fontFamily = Lcd, fontSize = 17.sp, color = MutedC)
                 Spacer(Modifier.height(8.dp))
                 LcdScreen(Modifier.fillMaxWidth()) {
                     Text(ideaChords, fontFamily = Lcd, fontSize = 34.sp, color = Orange, maxLines = 2)
@@ -170,11 +170,11 @@ fun InspirationScreen(
             }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Text("Mayor", fontSize = 17.sp, color = if (!minor) Orange else Muted)
+                Text("Mayor", fontSize = 17.sp, color = if (!minor) Orange else MutedC)
                 Spacer(Modifier.width(14.dp))
                 SlideSwitch(minor) { minor = it }
                 Spacer(Modifier.width(14.dp))
-                Text("Menor", fontSize = 17.sp, color = if (minor) Orange else Muted)
+                Text("Menor", fontSize = 17.sp, color = if (minor) Orange else MutedC)
             }
 
             // ---- Acordes de la tonalidad ----
@@ -236,7 +236,7 @@ fun InspirationScreen(
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(g.name, fontFamily = Hand, fontSize = 20.sp, color = Cream)
+                            Text(g.name, fontFamily = Hand, fontSize = 20.sp, color = OnPanel)
                             Text(g.meter, fontSize = 14.sp, color = Orange)
                         }
                     }
@@ -246,7 +246,7 @@ fun InspirationScreen(
                             .background(Brush.verticalGradient(listOf(Paper, PaperDark))).padding(horizontal = 12.dp, vertical = 10.dp)
                     ) { Text(g.rhythm, fontFamily = Hand, fontSize = 16.sp, color = Ink) }
                     Spacer(Modifier.height(10.dp))
-                    Text(g.tip, fontSize = 13.sp, color = Muted)
+                    Text(g.tip, fontSize = 13.sp, color = MutedC)
                     if (onApply != null) {
                         Spacer(Modifier.height(12.dp))
                         DeviceKey(onClick = { onApply(null, mid.toString()) }, modifier = Modifier.fillMaxWidth()) {

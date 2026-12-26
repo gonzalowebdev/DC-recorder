@@ -16,6 +16,11 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -35,6 +40,9 @@ sealed interface Screen {
     data object PlayerFull : Screen
     data class PlaylistView(val id: String) : Screen
     data class ExtFolderView(val path: String) : Screen
+    data object Settings : Screen
+    data class ExtTrackView(val folder: String, val path: String) : Screen
+    data class ExtReading(val folder: String, val path: String) : Screen
     data class Browse(val path: String) : Screen
 }
 
@@ -47,24 +55,39 @@ class MainActivity : ComponentActivity() {
         val store = Store(this)
         store.purgeTrash()
         if (savedInstanceState == null && intent?.action == ACTION_QUICK) quickRequest.intValue = 1
+        val prefs = getSharedPreferences("dc", MODE_PRIVATE)
         setContent {
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = Orange, onPrimary = OnGold, secondary = Teal, onSecondary = Cream,
-                    background = Bg, onBackground = Cream, surface = Teal900, onSurface = Cream,
-                    onSurfaceVariant = Muted, surfaceVariant = CardBg,
-                    outline = Color(0xFF4C7A82), outlineVariant = Color(0xFF2B5057),
-                    surfaceContainerLowest = Teal900, surfaceContainerLow = CardBg, surfaceContainer = CardBg,
-                    surfaceContainerHigh = Color(0xFF214A51), surfaceContainerHighest = Color(0xFF265A63),
-                    error = RedP
-                ),
-                typography = appTypography(Hand)
-            ) {
+            var dark by remember { mutableStateOf(prefs.getBoolean("dark", true)) }
+            val scheme = if (dark) darkColorScheme(
+                primary = Orange, onPrimary = OnGold, secondary = Teal, onSecondary = Cream,
+                background = Bg, onBackground = Cream, surface = Teal900, onSurface = Cream,
+                onSurfaceVariant = Color(0xFF9DB3AE), surfaceVariant = CardBg,
+                outline = Color(0xFF4C7A82), outlineVariant = Color(0xFF2B5057),
+                surfaceContainerLowest = Teal900, surfaceContainerLow = CardBg, surfaceContainer = CardBg,
+                surfaceContainerHigh = Color(0xFF214A51), surfaceContainerHighest = Color(0xFF265A63),
+                error = RedP
+            ) else lightColorScheme(
+                primary = Color(0xFFB4501A), onPrimary = Cream, secondary = Teal, onSecondary = Cream,
+                background = Cream, onBackground = Teal900, surface = Cream, onSurface = Teal900,
+                onSurfaceVariant = Color(0xFF47656A), surfaceVariant = PaperDark,
+                outline = Color(0xFF7C8F88), outlineVariant = PaperEdge,
+                surfaceContainerLowest = Cream, surfaceContainerLow = Color(0xFFF5E9CB), surfaceContainer = Color(0xFFF5E9CB),
+                surfaceContainerHigh = Color(0xFFF0E2BF), surfaceContainerHighest = PaperDark,
+                error = RedP
+            )
+            val view = LocalView.current
+            SideEffect {
+                val ctrl = WindowCompat.getInsetsController(window, view)
+                ctrl.isAppearanceLightStatusBars = !dark
+                ctrl.isAppearanceLightNavigationBars = !dark
+            }
+            CompositionLocalProvider(LocalDark provides dark) {
+            MaterialTheme(colorScheme = scheme, typography = appTypography(Hand)) {
                 Box(Modifier.fillMaxSize()) {
                 AppBackground()
-                Surface(Modifier.fillMaxSize(), color = Color.Transparent, contentColor = Cream) {
-                    val lib = remember { Library(store) }
+                Surface(Modifier.fillMaxSize(), color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) {
                     val ext = remember { ExtLibrary(applicationContext) }
+                    val lib = remember { Library(store, ext) }
                     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
                     var prev by remember { mutableStateOf<Screen>(Screen.Home) }
                     var tab by remember { mutableIntStateOf(0) }
@@ -99,7 +122,7 @@ class MainActivity : ComponentActivity() {
                                         lib = lib,
                                         onNew = { val sng = Song(); draft = sng; go(Screen.Detail(sng.id)) },
                                         onOpen = { go(Screen.Detail(it.id)) },
-                                        onTrash = { go(Screen.Trash) },
+                                        onSettings = { go(Screen.Settings) },
                                         onInspiration = { go(Screen.Inspiration(null)) }
                                     )
                                     1 -> AlbumsScreen(lib, onOpenSong = { go(Screen.Detail(it.id)) })
@@ -143,7 +166,7 @@ class MainActivity : ComponentActivity() {
                         }
                         Screen.Trash -> TrashScreen(
                             items = lib.trashed,
-                            onBack = { go(Screen.Home) },
+                            onBack = { go(Screen.Settings) },
                             onRestore = { lib.update(it.copy(deletedAt = 0L)) },
                             onDeleteForever = { store.delete(it); lib.refresh() },
                             onEmpty = { lib.trashed.forEach { store.delete(it) }; lib.refresh() }
@@ -167,9 +190,42 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
-                        Screen.PlayerFull -> PlayerScreen(onBack = { go(prev) })
+                        Screen.PlayerFull -> PlayerScreen(
+                            onBack = { go(prev) },
+                            onLyrics = { q ->
+                                if (q.songId.startsWith("ext:")) go(Screen.ExtTrackView(q.songId.removePrefix("ext:"), q.takeId))
+                                else go(Screen.Detail(q.songId))
+                            }
+                        )
+                        Screen.Settings -> SettingsScreen(
+                            lib = lib, dark = dark,
+                            onDark = { dark = it; prefs.edit().putBoolean("dark", it).apply() },
+                            onTrash = { go(Screen.Trash) },
+                            onBack = { go(Screen.Home) }
+                        )
+                        is Screen.ExtTrackView -> key(s.path) {
+                            ExtTrackScreen(
+                                ext, s.folder, s.path,
+                                onBack = { tab = 3; go(Screen.ExtFolderView(s.folder)) },
+                                onRead = { go(Screen.ExtReading(s.folder, s.path)) }
+                            )
+                        }
+                        is Screen.ExtReading -> {
+                            val t = ext.findTrack(s.path)
+                            val n = ext.note(s.path)
+                            if (t != null) {
+                                ReadingScreen(
+                                    Song(id = "ext", title = t.title, capo = n.capo, tempo = n.tempo, chords = n.chords, lyrics = n.lyrics, notes = n.notes),
+                                    onBack = { go(Screen.ExtTrackView(s.folder, s.path)) }
+                                )
+                            } else LaunchedEffect(Unit) { go(Screen.Home) }
+                        }
                         is Screen.ExtFolderView -> key(s.path) {
-                            ExtFolderScreen(ext, s.path, onBack = { tab = 3; go(Screen.Home) })
+                            ExtFolderScreen(
+                                ext, lib, s.path,
+                                onBack = { tab = 3; go(Screen.Home) },
+                                onOpenTrack = { go(Screen.ExtTrackView(s.path, it)) }
+                            )
                         }
                         is Screen.Browse -> FolderBrowserScreen(
                             start = s.path,
@@ -182,6 +238,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 }
+            }
             }
         }
     }

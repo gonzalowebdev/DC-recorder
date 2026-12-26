@@ -54,11 +54,11 @@ fun ReadingScreen(song: Song, onBack: () -> Unit) {
                 song.capo.takeIf { it.isNotBlank() }?.let { "Capo $it" },
                 song.tempo.takeIf { it.isNotBlank() }?.let { "${it} bpm" }
             ).joinToString("  ·  ")
-            if (meta.isNotEmpty()) Text(meta, color = Muted, fontSize = 14.sp)
+            if (meta.isNotEmpty()) Text(meta, color = MutedC, fontSize = 14.sp)
             if (song.chords.isNotBlank()) {
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    transposeChordText(song.chords, shift), color = Gold,
+                    transposeChordText(song.chords, shift), color = Accent,
                     fontFamily = FontFamily.Monospace, fontSize = size.sp, lineHeight = (size * 1.5f).sp
                 )
             }
@@ -68,26 +68,26 @@ fun ReadingScreen(song: Song, onBack: () -> Unit) {
             }
             if (song.notes.isNotBlank()) {
                 Spacer(Modifier.height(20.dp))
-                Text(song.notes, color = Muted, fontSize = (size * 0.8f).sp)
+                Text(song.notes, color = MutedC, fontSize = (size * 0.8f).sp)
             }
             Spacer(Modifier.height(200.dp))
         }
         MetalPanel(Modifier.fillMaxWidth(), 12.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Tamaño", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = { size = (size - 2f).coerceAtLeast(12f) }) { Text("A−", color = Gold) }
-                TextButton(onClick = { size = (size + 2f).coerceAtMost(40f) }) { Text("A+", color = Gold) }
+                Text("Tamaño", color = MutedC, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { size = (size - 2f).coerceAtLeast(12f) }) { Text("A−", color = Accent) }
+                TextButton(onClick = { size = (size + 2f).coerceAtMost(40f) }) { Text("A+", color = Accent) }
             }
             if (song.chords.isNotBlank()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Transponer", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { shift-- }) { Text("−", color = Gold, fontSize = 18.sp) }
+                    Text("Transponer", color = MutedC, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { shift-- }) { Text("−", color = Accent, fontSize = 18.sp) }
                     Text(if (shift > 0) "+$shift" else "$shift", fontSize = 15.sp)
-                    TextButton(onClick = { shift++ }) { Text("+", color = Gold, fontSize = 18.sp) }
+                    TextButton(onClick = { shift++ }) { Text("+", color = Accent, fontSize = 18.sp) }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Desplazamiento automático", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text("Desplazamiento automático", color = MutedC, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 SlideSwitch(
                     checked = auto, onCheckedChange = { auto = it }
                 )
@@ -95,7 +95,7 @@ fun ReadingScreen(song: Song, onBack: () -> Unit) {
             if (auto) {
                 Slider(
                     value = speed, onValueChange = { speed = it }, valueRange = 0.2f..3f,
-                    colors = SliderDefaults.colors(thumbColor = Cream, activeTrackColor = Gold, inactiveTrackColor = ChipBg)
+                    colors = SliderDefaults.colors(thumbColor = OnPanel, activeTrackColor = Gold, inactiveTrackColor = ChipBg)
                 )
             }
         }

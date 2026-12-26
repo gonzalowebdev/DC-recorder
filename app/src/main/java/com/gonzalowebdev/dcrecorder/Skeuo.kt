@@ -58,31 +58,52 @@ private val SPINES = listOf(
 fun spineIndex(id: String): Int = (id.hashCode() and 0x7fffffff) % SPINES.size
 fun spineColor(id: String): Color = TAB_COLORS[spineIndex(id) % TAB_COLORS.size]
 
-/** Fondo de aluminio cepillado para toda la app. */
+/** Fondo de aluminio cepillado para toda la app (oscuro o claro). */
 @Composable
 fun AppBackground() {
+    val dark = LocalDark.current
     Box(Modifier.fillMaxSize()) {
-        Image(painterResource(R.drawable.metal_dark), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x22000000), Color(0x77000000)))))
+        Image(
+            painterResource(if (dark) R.drawable.metal_dark else R.drawable.metal_light),
+            contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(if (dark) listOf(Color(0x22000000), Color(0x77000000)) else listOf(Color(0x22FFFFFF), Color(0x26000000)))
+            )
+        )
     }
 }
 
 /** Panel de metal con borde biselado. */
 @Composable
-fun MetalPanel(modifier: Modifier = Modifier, padding: Dp = 14.dp, content: @Composable ColumnScope.() -> Unit) {
+fun MetalPanel(modifier: Modifier = Modifier, padding: Dp = 14.dp, dark: Boolean = LocalDark.current, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Box(modifier.shadow(10.dp, shape).clip(shape)) {
-        Image(painterResource(R.drawable.metal_dark), contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0x1CFFFFFF), Color(0x55000000)))))
-        Box(Modifier.matchParentSize().border(1.dp, Brush.verticalGradient(listOf(Color(0x77FFFFFF), Color(0x11FFFFFF))), shape))
-        Column(Modifier.padding(padding), content = content)
+        Image(
+            painterResource(if (dark) R.drawable.metal_dark else R.drawable.metal_light),
+            contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop
+        )
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(if (dark) listOf(Color(0x1CFFFFFF), Color(0x55000000)) else listOf(Color(0x33FFFFFF), Color(0x1A000000)))
+            )
+        )
+        Box(
+            Modifier.matchParentSize().border(
+                1.dp, Brush.verticalGradient(listOf(Color(0x77FFFFFF), if (dark) Color(0x11FFFFFF) else Color(0x22000000))), shape
+            )
+        )
+        CompositionLocalProvider(LocalDark provides dark, LocalContentColor provides (if (dark) Cream else Teal900)) {
+            Column(Modifier.padding(padding), content = content)
+        }
     }
 }
 
 /** Cuerpo del grabador: LED, marca y rejilla del parlante. */
 @Composable
 fun RecorderPanel(recording: Boolean, content: @Composable ColumnScope.() -> Unit) {
-    MetalPanel(Modifier.fillMaxWidth()) {
+    MetalPanel(Modifier.fillMaxWidth(), dark = true) {
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(11.dp).clip(CircleShape)
@@ -124,12 +145,21 @@ fun SpeakerGrille(modifier: Modifier = Modifier) {
 
 /** Barra de metal (barra inferior y mini reproductor). */
 @Composable
-fun MetalBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun MetalBar(modifier: Modifier = Modifier, dark: Boolean = LocalDark.current, content: @Composable ColumnScope.() -> Unit) {
     Box(modifier.shadow(12.dp)) {
-        Image(painterResource(R.drawable.metal_dark), contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x33000000), Color(0x77000000)))))
+        Image(
+            painterResource(if (dark) R.drawable.metal_dark else R.drawable.metal_light),
+            contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop
+        )
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(if (dark) listOf(Color(0x33FFFFFF), Color(0x33000000), Color(0x77000000)) else listOf(Color(0x44FFFFFF), Color(0x11000000), Color(0x33000000)))
+            )
+        )
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x66FFFFFF)))
-        Column(content = content)
+        CompositionLocalProvider(LocalDark provides dark, LocalContentColor provides (if (dark) Cream else Teal900)) {
+            Column(content = content)
+        }
     }
 }
 

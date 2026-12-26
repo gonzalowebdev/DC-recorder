@@ -48,11 +48,11 @@ fun ExtHomeScreen(ext: ExtLibrary, onOpen: (String) -> Unit, onAdd: () -> Unit) 
             when {
                 !granted -> Box(Modifier.padding(16.dp)) {
                     MetalPanel(Modifier.fillMaxWidth(), 16.dp) {
-                        Text("Acceso a tus archivos", fontSize = 20.sp, color = Gold)
+                        Text("Acceso a tus archivos", fontSize = 20.sp, color = Accent)
                         Spacer(Modifier.height(8.dp))
                         Text(
                             "Para leer tus carpetas, incluso las ocultas, la app necesita el permiso de acceso a todos los archivos. Solo lee audio y no modifica nada.",
-                            fontSize = 14.sp, color = Cream
+                            fontSize = 14.sp, color = OnPanel
                         )
                         Spacer(Modifier.height(16.dp))
                         DeviceKey(
@@ -65,7 +65,7 @@ fun ExtHomeScreen(ext: ExtLibrary, onOpen: (String) -> Unit, onAdd: () -> Unit) 
                     }
                 }
                 ext.folders.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Agregá una carpeta con el botón +", color = Muted)
+                    Text("Agregá una carpeta con el botón +", color = MutedC)
                 }
                 else -> LazyColumn(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
@@ -122,12 +122,12 @@ fun FolderBrowserScreen(start: String, onChoose: (String) -> Unit, onBack: () ->
         }
         Text(
             "Almacenamiento" + path.removePrefix(root),
-            fontSize = 13.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            fontSize = 13.sp, color = MutedC, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
         )
         if (dirs.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text("No hay subcarpetas acá", color = Muted)
+                Text("No hay subcarpetas acá", color = MutedC)
             }
         } else {
             LazyColumn(
@@ -153,7 +153,7 @@ fun FolderBrowserScreen(start: String, onChoose: (String) -> Unit, onBack: () ->
             Text(
                 if (audioHere > 0) "$audioHere archivo${if (audioHere == 1) "" else "s"} de audio en esta carpeta"
                 else "Se buscará audio también dentro de las subcarpetas",
-                fontSize = 13.sp, color = Muted
+                fontSize = 13.sp, color = MutedC
             )
             Spacer(Modifier.height(10.dp))
             DeviceKey(onClick = { onChoose(path) }, kind = "red", modifier = Modifier.fillMaxWidth()) {
@@ -165,7 +165,7 @@ fun FolderBrowserScreen(start: String, onChoose: (String) -> Unit, onBack: () ->
 
 /** Canciones de una carpeta de la biblioteca. */
 @Composable
-fun ExtFolderScreen(ext: ExtLibrary, path: String, onBack: () -> Unit) {
+fun ExtFolderScreen(ext: ExtLibrary, lib: Library, path: String, onBack: () -> Unit, onOpenTrack: (String) -> Unit) {
     BackHandler(onBack = onBack)
     val folder = ext.folders.firstOrNull { it.path == path }
     if (folder == null) {
@@ -173,6 +173,7 @@ fun ExtFolderScreen(ext: ExtLibrary, path: String, onBack: () -> Unit) {
         return
     }
     var confirm by remember { mutableStateOf(false) }
+    var pickFor by remember { mutableStateOf<List<PlItem>?>(null) }
     val items = ext.queue(folder)
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -180,12 +181,12 @@ fun ExtFolderScreen(ext: ExtLibrary, path: String, onBack: () -> Unit) {
             IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Volver") }
             Text(folder.name, fontSize = 22.sp, fontFamily = Hand, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             IconButton(onClick = { ext.rescan(path) }) { Icon(painterResource(R.drawable.ic_restore), contentDescription = "Actualizar") }
-            IconButton(onClick = { confirm = true }) { Icon(painterResource(R.drawable.ic_trash), contentDescription = "Quitar carpeta", tint = Muted) }
+            IconButton(onClick = { confirm = true }) { Icon(painterResource(R.drawable.ic_trash), contentDescription = "Quitar carpeta", tint = MutedC) }
         }
         Text(
             if (ext.scanning == path) "Buscando canciones…"
             else "${folder.tracks.size} canciones · ${fmtTime(folder.totalMs)}",
-            fontSize = 13.sp, color = Muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+            fontSize = 13.sp, color = MutedC, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
         )
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DeviceKey(onClick = { Player.playQueue(items) }, kind = "red", modifier = Modifier.weight(1f)) {
@@ -200,10 +201,19 @@ fun ExtFolderScreen(ext: ExtLibrary, path: String, onBack: () -> Unit) {
                     Spacer(Modifier.width(6.dp)); Text("Aleatorio", fontSize = 14.sp)
                 }
             }
+            DeviceKey(
+                onClick = { pickFor = folder.tracks.map { PlItem("ext:$path", it.path) } },
+                modifier = Modifier.weight(1f)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_playlist_add), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp)); Text("A lista", fontSize = 14.sp)
+                }
+            }
         }
         if (folder.tracks.isEmpty() && ext.scanning != path) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No encontré audio en esta carpeta", color = Muted)
+                Text("No encontré audio en esta carpeta", color = MutedC)
             }
         } else {
             LazyColumn(
@@ -212,7 +222,7 @@ fun ExtFolderScreen(ext: ExtLibrary, path: String, onBack: () -> Unit) {
             ) {
                 itemsIndexed(folder.tracks, key = { _, t -> t.path }) { i, t ->
                     Row(
-                        paperStrip(Modifier.fillMaxWidth()).clickable { Player.playQueue(items, i) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                        paperStrip(Modifier.fillMaxWidth()).clickable { Player.playQueue(items, i) }.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -220,11 +230,22 @@ fun ExtFolderScreen(ext: ExtLibrary, path: String, onBack: () -> Unit) {
                             if (t.artist.isNotBlank()) Text(t.artist, fontSize = 12.sp, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(fmtTime(t.durationMs), fontSize = 12.sp, color = InkSoft)
+                        IconButton(onClick = { pickFor = listOf(PlItem("ext:$path", t.path)) }, modifier = Modifier.size(40.dp)) {
+                            Icon(painterResource(R.drawable.ic_playlist_add), contentDescription = "Agregar a lista", tint = InkSoft)
+                        }
+                        IconButton(onClick = { onOpenTrack(t.path) }, modifier = Modifier.size(40.dp)) {
+                            Icon(
+                                painterResource(R.drawable.ic_edit), contentDescription = "Letra y acordes",
+                                tint = if (ext.notes.containsKey(t.path)) RedP else InkSoft
+                            )
+                        }
                     }
                 }
             }
         }
     }
+
+    pickFor?.let { PlaylistPicker(lib, it, onDismiss = { pickFor = null }) }
 
     if (confirm) {
         AlertDialog(

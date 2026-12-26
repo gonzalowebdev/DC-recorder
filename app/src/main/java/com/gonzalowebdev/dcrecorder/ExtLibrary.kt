@@ -27,6 +27,19 @@ val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "flac", "ogg", "opus", "wav", 
 /** Una canción de una carpeta del teléfono. La ruta del archivo es su identificador. */
 data class ExtTrack(val path: String, val title: String, val artist: String, val durationMs: Long)
 
+/** Letra, acordes y datos que el usuario anota para una canción del teléfono. Se guardan aparte, sin tocar el archivo. */
+data class ExtNote(
+    val capo: String = "",
+    val tempo: String = "",
+    val chords: String = "",
+    val lyrics: String = "",
+    val notes: String = "",
+    val fileName: String = "",
+    val durationMs: Long = 0L
+) {
+    val isBlank: Boolean get() = listOf(capo, tempo, chords, lyrics, notes).all { it.isBlank() }
+}
+
 data class ExtFolder(val path: String, val tracks: List<ExtTrack>) {
     val name: String get() = File(path).name.ifBlank { path }
     val totalMs: Long get() = tracks.sumOf { it.durationMs }
@@ -52,6 +65,69 @@ fun openAllFilesSettings(ctx: Context) {
 class ExtLibrary(context: Context) {
     private val file = File(context.filesDir, "ext_library.json")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val notesFile = File(context.filesDir, "ext_notes.json")
+
+    var notes by mutableStateOf(loadNotes())
+        private set
+
+    fun note(path: String): ExtNote = notes[path] ?: ExtNote()
+
+    fun findTrack(path: String): ExtTrack? = folders.asSequence().flatMap { it.tracks.asSequence() }.firstOrNull { it.path == path }
+
+    fun saveNote(path: String, n: ExtNote, track: ExtTrack) {
+        val full = n.copy(fileName = File(path).name, durationMs = track.durationMs)
+        notes = if (full.isBlank) notes - path else notes + (path to full)
+        saveNotes()
+    }
+
+    /** Si un archivo con notas cambió de lugar o de nombre de carpeta, vuelve a vincular la nota por nombre y duración. */
+    private fun reconcile(tracks: List<ExtTrack>) {
+        val existing = tracks.map { it.path }.toSet()
+        val m = notes.toMutableMap()
+        var changed = false
+        notes.forEach { (p, n) ->
+            if (p !in existing && !File(p).exists() && n.fileName.isNotBlank()) {
+                val cand = tracks.firstOrNull { t ->
+                    t.path !in notes.keys && t.path !in m.keys &&
+                        File(t.path).nameWithoutExtension.equals(File(n.fileName).nameWithoutExtension, ignoreCase = true) &&
+                        kotlin.math.abs(t.durationMs - n.durationMs) < 1500
+                }
+                if (cand != null) {
+                    m.remove(p)
+                    m[cand.path] = n.copy(fileName = File(cand.path).name)
+                    changed = true
+                }
+            }
+        }
+        if (changed) {
+            notes = m
+            saveNotes()
+        }
+    }
+
+    private fun saveNotes() {
+        val o = JSONObject()
+        notes.forEach { (p, n) ->
+            o.put(p, JSONObject().apply {
+                put("capo", n.capo); put("tempo", n.tempo); put("chords", n.chords)
+                put("lyrics", n.lyrics); put("notes", n.notes)
+                put("fileName", n.fileName); put("durationMs", n.durationMs)
+            })
+        }
+        notesFile.writeText(o.toString())
+    }
+
+    private fun loadNotes(): Map<String, ExtNote> = runCatching {
+        if (!notesFile.exists()) return emptyMap()
+        val o = JSONObject(notesFile.readText())
+        o.keys().asSequence().associateWith { k ->
+            val n = o.getJSONObject(k)
+            ExtNote(
+                n.optString("capo"), n.optString("tempo"), n.optString("chords"), n.optString("lyrics"),
+                n.optString("notes"), n.optString("fileName"), n.optLong("durationMs")
+            )
+        }
+    }.getOrElse { emptyMap() }
 
     var folders by mutableStateOf(load())
         private set
@@ -77,6 +153,7 @@ class ExtLibrary(context: Context) {
             val tracks = withContext(Dispatchers.IO) { scanFolder(path) }
             folders = folders.map { if (it.path == path) it.copy(tracks = tracks) else it }
             save()
+            reconcile(tracks)
             scanning = null
         }
     }

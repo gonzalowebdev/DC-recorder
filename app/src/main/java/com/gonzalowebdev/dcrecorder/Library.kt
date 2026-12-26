@@ -3,8 +3,9 @@ package com.gonzalowebdev.dcrecorder
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.File
 
-class Library(val store: Store) {
+class Library(val store: Store, private val ext: ExtLibrary) {
     var songs by mutableStateOf(store.loadAll())
         private set
     var playlists by mutableStateOf(store.loadPlaylists())
@@ -57,7 +58,20 @@ class Library(val store: Store) {
 
     fun forSongs(list: List<Song>): List<QItem> = list.flatMap { forSong(it, false) }
 
+    private fun extItem(pi: PlItem): QItem? {
+        val f = File(pi.takeId)
+        if (!f.exists()) return null
+        val t = ext.findTrack(pi.takeId)
+        val folderName = File(pi.songId.removePrefix("ext:")).name
+        return QItem(
+            songId = pi.songId, takeId = pi.takeId, title = t?.title ?: f.nameWithoutExtension,
+            subtitle = listOf(t?.artist ?: "", folderName).filter { it.isNotBlank() }.joinToString(" · "),
+            path = pi.takeId, durationMs = t?.durationMs ?: 0L
+        )
+    }
+
     fun forPlaylist(pl: Playlist): List<QItem> = pl.items.mapNotNull { pi ->
+        if (pi.songId.startsWith("ext:")) return@mapNotNull extItem(pi)
         val s = song(pi.songId) ?: return@mapNotNull null
         if (s.deletedAt > 0L) return@mapNotNull null
         val t = s.takes.firstOrNull { it.id == pi.takeId } ?: return@mapNotNull null
